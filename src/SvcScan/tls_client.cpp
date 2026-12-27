@@ -38,7 +38,8 @@
 *     Initialize the object.
 */
 scan::TlsClient::TlsClient(TlsClient&& t_client) noexcept
-    : TcpClient{t_client.m_io_ctx, t_client.m_args_ap, t_client.m_rc_ap}
+    : TcpClient{t_client.m_io_ctx, t_client.m_args_ap, t_client.m_rc_ap},
+      m_tcp_connected{false}
 {
     *this = std::move(t_client);
 }
@@ -50,10 +51,10 @@ scan::TlsClient::TlsClient(TlsClient&& t_client) noexcept
 scan::TlsClient::TlsClient(io_context_t& t_io_ctx,
                            shared_ptr<Args> t_argsp,
                            shared_ptr<TextRc> t_rcp)
-    : TcpClient{t_io_ctx, t_argsp, t_rcp}
+    : TcpClient{t_io_ctx, t_argsp, t_rcp},
+      m_tcp_connected{false}
 {
-    m_ssl_ctxp = std::make_unique<ssl_context_t>(ssl_context_t::tlsv12_client);
-
+    m_ssl_ctxp = std::make_unique<ssl_context_t>(ssl_context_t::tls_client);
     auto verify_callback = std::bind(&TlsClient::on_verify,
                                      this,
                                      std::placeholders::_1,
@@ -87,11 +88,11 @@ scan::TlsClient& scan::TlsClient::operator=(TlsClient&& t_client) noexcept
 {
     if (this != &t_client)
     {
+        m_tcp_connected = t_client.m_tcp_connected;
         m_ssl_ctxp = std::move(t_client.m_ssl_ctxp);
         m_ssl_streamp = std::move(t_client.m_ssl_streamp);
         TcpClient::operator=(std::move(t_client));
     }
-    return *this;
 }
 
 /**
@@ -128,21 +129,20 @@ void scan::TlsClient::connect(const Endpoint& t_ep)
     results_t results{net::resolve(m_io_ctx, m_remote_ep, m_ecode)};
 
     // Establish the connection
-    if (success_check())
+    // Perform TLS handshake negotiations
+    if (m_tcp_connected && success_check())
     {
-        async_connect(results);
-        async_await();
-
-        // Perform TLS handshake negotiations
-        if (success_check())
+        const string& host_name{m_args_ap.load()->target.name()};
+        if (!host_name.empty() && !net::valid_ipv4_fmt(host_name))
         {
-            handshake();
-            m_connected = valid_handshake();
-
-            if (m_connected && net::no_error(m_ecode) && m_verbose)
-            {
-                util::printf("SSL/TLS connection established: %/%", t_ep.port, PROTO);
-            }
+            ::SSL_set_tlsext_host_name(m_ssl_streamp->native_handle(),
+                                       host_name.c_str());
+        }
+        handshake();
+        m_connected = net::no_error(m_ecode) && valid_handshake();
+        if (m_connected && m_verbose)
+        {
+            util::printf("SSL/TLS connection established: %/%", t_ep.port, PROTO);
         }
     }
 }
@@ -309,7 +309,7 @@ void scan::TlsClient::on_connect(const net_error_code_t& t_ecode, Endpoint t_ep)
         m_svc_info.state(HostState::unknown);
     }
 
-    m_connected = success_check();
+    m_tcp_connected = m_connected = success_check();
 }
 
 /**
@@ -331,19 +331,17 @@ void scan::TlsClient::on_handshake(const net_error_code_t& t_ecode)
 * @brief
 *     Callback handler for SSL/TLS peer verification operations.
 */
-bool scan::TlsClient::on_verify(bool t_preverified, verify_context_t& t_verify_ctx)
+bool scan::TlsClient::on_verify([[maybe_unused]] bool t_preverified,
+                                verify_context_t& t_verify_ctx)
 {
-    if (t_preverified)
+    X509_STORE_CTX* ctxp{t_verify_ctx.native_handle()};
+
+    if (ctxp != nullptr && ::X509_STORE_CTX_get_error_depth(ctxp) == 0)
     {
-        X509_STORE_CTX* ctxp{t_verify_ctx.native_handle()};
+        X509* certp{::X509_STORE_CTX_get_current_cert(ctxp)};
 
-        if (ctxp != nullptr)
-        {
-            X509* certp{X509_STORE_CTX_get_current_cert(ctxp)};
-
-            m_svc_info.issuer = net::x509_issuer(certp);
-            m_svc_info.subject = net::x509_subject(certp);
-        }
+        m_svc_info.issuer = net::x509_issuer(certp);
+        m_svc_info.subject = net::x509_subject(certp);
     }
     return true;
 }
@@ -355,7 +353,7 @@ bool scan::TlsClient::on_verify(bool t_preverified, verify_context_t& t_verify_c
 */
 bool scan::TlsClient::valid_handshake() const
 {
-    return algo::any_eq(handshake_state(), ::TLS_ST_BEFORE, ::TLS_ST_OK);
+    return handshake_state() == ::TLS_ST_OK;
 }
 
 /**

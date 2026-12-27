@@ -39,6 +39,7 @@ namespace scan
         using verify_context_t = ssl::verify_context;
 
     private:  /* Fields */
+        bool m_tcp_connected;                    // TCP socket connected before handshake
         unique_ptr<ssl_context_t> m_ssl_ctxp;    // TLS context smart pointer
         unique_ptr<ssl_stream_t> m_ssl_streamp;  // TLS stream smart pointer
 
@@ -62,20 +63,31 @@ namespace scan
         * @brief
         *     Get the remote host state based on the last socket error code.
         */
-        constexpr HostState host_state() const noexcept override
+                constexpr HostState host_state() const noexcept override
         {
             HostState state{HostState::closed};
             const bool truncated{m_ecode == ssl::error::stream_truncated};
+            const bool timed_out{net::timeout_error(m_ecode)};
 
-            if (connect_timed_out(m_ecode))
+            if (!m_tcp_connected && timed_out)
             {
                 state = HostState::unknown;
             }
-            else if (net::no_error(m_ecode) || truncated || operation_timed_out(m_ecode))
+            else if (net::no_error(m_ecode) || truncated || (m_tcp_connected && timed_out))
             {
                 state = HostState::open;
             }
             return state;
+        }
+
+        /**
+        * @brief
+        *     Determine whether the underlying TCP connection succeeded
+        *     prior to SSL/TLS handshake negotiations.
+        */
+        constexpr bool tcp_connected() const noexcept
+        {
+            return m_tcp_connected;
         }
 
         void close() override;
