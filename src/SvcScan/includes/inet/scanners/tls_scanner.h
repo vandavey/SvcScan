@@ -94,9 +94,9 @@ inline bool scan::TlsScanner::process_data(ClientPtr auto& t_clientp)
         if (recv_data.empty() || m_args_ap.load()->curl)
         {
             probe_http(t_clientp);
-            success = !svc_info.summary.empty();
+            success = svc_info.response.valid();
 
-            if (success && SmartPtrOf<decltype(t_clientp), TlsClient>)
+            if (success && SmartPtrOf<remove_cvref_t<decltype(t_clientp)>, TlsClient>)
             {
                 svc_info.service = algo::replace(svc_info.service, "http", "https");
             }

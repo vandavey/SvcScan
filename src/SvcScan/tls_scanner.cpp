@@ -56,46 +56,41 @@ void scan::TlsScanner::post_port_scan(port_t t_port)
         set_status(t_port, TaskStatus::executing);
 
         io_context_t io_ctx;
-        tls_client_ptr_t tls_clientp;
+        tls_client_ptr_t tls_clientp{std::make_unique<TlsClient>(io_ctx, m_args_ap, m_rc_ap)};
+        tls_clientp->connect(t_port);
 
-        client_ptr_t clientp{std::make_unique<TcpClient>(io_ctx, m_args_ap, m_rc_ap)};
-        clientp->connect(t_port);
-
-        if (clientp->is_connected())
+        if (tls_clientp->is_connected())
         {
-            bool success{process_data(clientp)};
-            tls_clientp = std::make_unique<TlsClient>(io_ctx, m_args_ap, m_rc_ap);
+            process_data(tls_clientp);
+            tls_clientp->disconnect();
 
-            // Try to establish SSL/TLS connection
-            if (!success)
-            {
-                tls_clientp->svcinfo() = clientp->svcinfo();
-
-                clientp->disconnect();
-                tls_clientp->connect(t_port);
-
-                // SSL/TLS connection established
-                if (tls_clientp->is_connected())
-                {
-                    process_data(tls_clientp);
-                    tls_clientp->disconnect();
-                }
-
-                add_service(tls_clientp->svcinfo());
-                tls_clientp->close();
-            }
-            else  // No SSL/TLS connection necessary
-            {
-                add_service(clientp->svcinfo());
-                clientp->disconnect();
-            }
+            add_service(tls_clientp->svcinfo());
+            tls_clientp->close();
         }
-        else  // Failed to establish connection
+        else if (tls_clientp->tcp_connected())
         {
+            tls_clientp->close();
+            tls_clientp.reset();
+
+            client_ptr_t clientp{std::make_unique<TcpClient>(io_ctx, m_args_ap, m_rc_ap)};
+            clientp->connect(t_port);
+
+            if (clientp->is_connected())
+            {
+                process_data(clientp);
+                clientp->disconnect();
+            }
+
             add_service(clientp->svcinfo());
+            clientp->close();
+        }
+        else  // Failed to establish TCP connection
+        {
+            add_service(tls_clientp->svcinfo());
+            tls_clientp->close();
         }
 
         set_status(t_port, TaskStatus::complete);
-        clientp->close();
     });
+
 }
