@@ -130,7 +130,7 @@ inline scan::ClientPtr auto& scan::TcpScanner::probe_http(ClientPtr auto& t_clie
     SvcInfo& svc_info{t_clientp->svcinfo()};
     const verb_t method{m_args_ap.load()->curl ? verb_t::get : verb_t::head};
 
-    const Request<> request{method, target, m_uri};
+    const Request<> request{method, target.name(), m_uri};
     const Response<> response{t_clientp->request(request)};
 
     // Update HTTP service information
