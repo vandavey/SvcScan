@@ -316,6 +316,8 @@ void scan::TcpScanner::set_status(port_t t_port, TaskStatus t_status)
 */
 size_t scan::TcpScanner::completed_tasks() const
 {
+    scoped_lock lock{m_statuses_mtx};
+
     return ranges::count_if(m_statuses, [](const Pair auto& l_pair) -> bool
     {
         return l_pair.second == TaskStatus::complete;
