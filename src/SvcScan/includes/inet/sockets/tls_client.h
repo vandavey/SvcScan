@@ -63,7 +63,7 @@ namespace scan
         * @brief
         *     Get the remote host state based on the last socket error code.
         */
-                constexpr HostState host_state() const noexcept override
+        constexpr HostState host_state() const noexcept override
         {
             HostState state{HostState::closed};
             const bool truncated{m_ecode == ssl::error::stream_truncated};

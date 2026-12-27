@@ -93,6 +93,7 @@ scan::TlsClient& scan::TlsClient::operator=(TlsClient&& t_client) noexcept
         m_ssl_streamp = std::move(t_client.m_ssl_streamp);
         TcpClient::operator=(std::move(t_client));
     }
+    return *this;
 }
 
 /**
@@ -129,20 +130,29 @@ void scan::TlsClient::connect(const Endpoint& t_ep)
     results_t results{net::resolve(m_io_ctx, m_remote_ep, m_ecode)};
 
     // Establish the connection
-    // Perform TLS handshake negotiations
-    if (m_tcp_connected && success_check())
+    if (success_check())
     {
-        const string& host_name{m_args_ap.load()->target.name()};
-        if (!host_name.empty() && !net::valid_ipv4_fmt(host_name))
+        async_connect(results);
+        async_await();
+
+        // Perform TLS handshake negotiations
+        if (m_tcp_connected && success_check())
         {
-            ::SSL_set_tlsext_host_name(m_ssl_streamp->native_handle(),
-                                       host_name.c_str());
-        }
-        handshake();
-        m_connected = net::no_error(m_ecode) && valid_handshake();
-        if (m_connected && m_verbose)
-        {
-            util::printf("SSL/TLS connection established: %/%", t_ep.port, PROTO);
+            const string& host_name{m_args_ap.load()->target.name()};
+
+            if (!host_name.empty() && !net::valid_ipv4_fmt(host_name))
+            {
+                ::SSL_set_tlsext_host_name(m_ssl_streamp->native_handle(),
+                                           host_name.c_str());
+            }
+
+            handshake();
+            m_connected = net::no_error(m_ecode) && valid_handshake();
+
+            if (m_connected && m_verbose)
+            {
+                util::printf("SSL/TLS connection established: %/%", t_ep.port, PROTO);
+            }
         }
     }
 }

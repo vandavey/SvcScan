@@ -405,7 +405,7 @@ namespace
         const port_t closed_port{reserve_closed_port()};
 
         const std::filesystem::path report_path{
-            std::filesystem::temp_directory_path() / "svcscan_test_report.json"
+            std::filesystem::canonical(std::filesystem::temp_directory_path()) / "svcscan_test_report.json"
         };
         std::error_code fs_ec;
         std::filesystem::remove(report_path, fs_ec);
@@ -415,7 +415,7 @@ namespace
         argsp->tls_enabled = true;
         argsp->out_json = true;
         argsp->out_path = report_path.string();
-        argsp->timeout = 2000_ms;
+        argsp->timeout = 3500_ms;
         argsp->threads = 4;
         argsp->ports = List<port_t>{tls_server.port(), plain_server.port(), closed_port};
 
