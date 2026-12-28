@@ -1,0 +1,18 @@
+<Solution>
+    <Configurations>
+        <BuildType Name="Debug" />
+        <BuildType Name="Release" />
+        <Platform Name="Win32" />
+        <Platform Name="x64" />
+    </Configurations>
+    <Project Path="SvcScan/SvcScan.vcxproj" Id="E391641C-7D8B-457A-A848-D56711DDFDB2" />
+    <Folder Name="/Solution Items/">
+        <File Path="../.gitattributes" />
+        <File Path="../.gitignore" />
+        <File Path="../LICENSE.md" />
+        <File Path="../README.md" />
+        <File Path="../tools/svcscan-install.ps1" />
+        <File Path="../tools/svcscan-publish.ps1" />
+        <File Path="../tools/svcscan-uninstall.ps1" />
+    </Folder>
+</Solution>

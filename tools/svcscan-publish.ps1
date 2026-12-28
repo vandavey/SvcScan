@@ -46,22 +46,22 @@ $ProgressPreference = "SilentlyContinue"
 
 Show-Status "Publishing release packages..."
 
-$Solution = "SvcScan.sln"
+$Solution = "SvcScan.slnx"
 $RootDir = Resolve-Path "${PSScriptRoot}\.."
 $SolutionFile = "${RootDir}\src\${Solution}"
 
 # Invalid solution file path
 if (-not (Test-Path $SolutionFile)) {
-    Show-Error "Solution not found: '${SolutionFile}'"
+    Show-Error "Solution not found: '${SolutionFile}'."
 }
 
 $AppDir = "${RootDir}\src\SvcScan"
-$VsDir = "${env:ProgramFiles}\Microsoft Visual Studio\2022\Community"
+$VsDir = "${env:ProgramFiles}\Microsoft Visual Studio\18\Community"
 $MsBuild = "${VsDir}\MSBuild\Current\Bin\MSBuild.exe"
 
 # Invalid MSBuild executable path
 if (-not (Test-Path $MsBuild)) {
-    Show-Error "MSBuild not found: '${MsBuild}'"
+    Show-Error "MSBuild not found: '${MsBuild}'."
 }
 
 # Create release package directory
@@ -85,7 +85,7 @@ foreach ($BuildConfig in $BuildConfigs) {
 
     # Build failure occurred
     if ($LASTEXITCODE -ne 0) {
-        Show-Error "Failed to build '${Solution}' for '${FullConfigName}'"
+        Show-Error "Failed to build '${Solution}' for '${FullConfigName}'."
     }
     Show-Status "Successfully built '${Solution}' for '${FullConfigName}'"
 
@@ -98,7 +98,7 @@ foreach ($BuildConfig in $BuildConfigs) {
     # Validate all package files
     foreach ($PackageFile in $PackageFiles) {
         if (-not (Test-Path $PackageFile)) {
-            Show-Error "Package file(s) not found: '${PackageFile}'"
+            Show-Error "Package file(s) not found: '${PackageFile}'."
         }
     }
 
