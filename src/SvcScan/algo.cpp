@@ -5,8 +5,9 @@
 *     Source file for range algorithms and utilities.
 */
 #include <cctype>
-#include <cmath>
+#include <charconv>
 #include <regex>
+#include <system_error>
 #include "includes/console/util.h"
 #include "includes/errors/arg_ex.h"
 #include "includes/errors/error_const_defs.h"
@@ -15,15 +16,25 @@
 /**
 * @brief
 *     Determine whether the given data contains only integral numbers.
-*     Optionally consider only unsigned integral numbers as valid.
+*     Optionally consider only unsigned integral numbers as valid. When unsigned
+*     validation is enabled, the value must also fit within an unsigned integer.
 */
 bool scan::algo::is_integral(const string& t_data, bool t_unsigned)
 {
-    const bool digit = ranges::all_of(t_data, [](char l_ch) -> bool
+    const bool digit = !t_data.empty() && ranges::all_of(t_data, [](char l_ch) -> bool
     {
-        return std::isdigit(l_ch);
+        return std::isdigit(static_cast<unsigned char>(l_ch)) != 0;
     });
-    return t_unsigned ? digit && std::stoi(t_data) >= 0 : digit;
+
+    if (!digit || !t_unsigned)
+    {
+        return digit;
+    }
+    uint_t value;
+    const char* endp{t_data.data() + t_data.size()};
+
+    const std::from_chars_result result{std::from_chars(t_data.data(), endp, value)};
+    return result.ec == std::errc{} && result.ptr == endp;
 }
 
 /**
@@ -46,7 +57,8 @@ uint16_t scan::algo::to_word(const string& t_data)
 
 /**
 * @brief
-*     Convert the given data to an unsigned integer.
+*     Convert the given data to an unsigned integer. Throws an argument
+*     exception when the data is not an integral unsigned integer value.
 */
 scan::uint_t scan::algo::to_uint(const string& t_data)
 {
@@ -54,7 +66,10 @@ scan::uint_t scan::algo::to_uint(const string& t_data)
     {
         throw ArgEx{NOT_INTEGRAL_MSG, "t_data"};
     }
-    return static_cast<uint_t>(abs(std::stoi(t_data)));
+    uint_t value{0U};
+    std::from_chars(t_data.data(), t_data.data() + t_data.size(), value);
+
+    return value;
 }
 
 /**

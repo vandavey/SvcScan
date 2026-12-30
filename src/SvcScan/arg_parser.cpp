@@ -414,10 +414,14 @@ bool scan::ArgParser::parse_port_range(const string& t_ports)
     bool valid{true};
     const string_array_t port_bounds{algo::split<2>(t_ports, "-")};
 
-    if (is_value(t_ports) && (valid = algo::is_integral(port_bounds, true)))
+    valid = is_value(t_ports)
+         && net::valid_port(port_bounds[0], true)
+         && net::valid_port(port_bounds[1], true);
+
+    if (valid)
     {
-        min_port = std::stoi(port_bounds[0]);
-        max_port = std::stoi(port_bounds[1]);
+        min_port = static_cast<int>(algo::to_word(port_bounds[0]));
+        max_port = static_cast<int>(algo::to_word(port_bounds[1]));
     }
 
     if (valid && min_port < max_port)
@@ -471,7 +475,7 @@ bool scan::ArgParser::parse_ports(const string& t_ports)
             valid = errorf("'%' is not a valid port number", port);
             break;
         }
-        args.ports.emplace_back(static_cast<port_t>(std::stoi(port)));
+        args.ports.emplace_back(algo::to_word(port));
     }
     return valid;
 }
@@ -527,7 +531,7 @@ bool scan::ArgParser::parse_threads(const IndexedArg& t_indexed_arg,
     {
         const string threads_str{m_argv[value_index]};
 
-        const bool threads_str_integral{algo::is_integral(threads_str)};
+        const bool threads_str_integral{algo::is_integral(threads_str, true)};
         const size_t threads{threads_str_integral ? algo::to_uint(threads_str) : 0_sz};
 
         if (threads > 0)

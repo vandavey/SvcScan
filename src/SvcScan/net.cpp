@@ -103,10 +103,7 @@ bool scan::net::valid_ipv4_fmt(const string& t_addr)
 */
 bool scan::net::valid_port(const string& t_port, bool t_ign_zero)
 {
-    const bool is_empty{t_port.empty()};
-    const bool is_integral{algo::is_integral(t_port, true)};
-
-    return !is_empty && is_integral && valid_port(std::stoi(t_port), t_ign_zero);
+    return algo::is_integral(t_port, true) && valid_port(algo::to_uint(t_port), t_ign_zero);
 }
 
 /**
