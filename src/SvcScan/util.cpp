@@ -178,17 +178,19 @@ std::string scan::util::env_variable(const string& t_name)
     if (!t_name.empty())
     {
         size_t var_size{0_sz};
-        errno_t t_ecode{getenv_s(&var_size, nullptr, 0_sz, &t_name[0])};
+        errno_t ecode{getenv_s(&var_size, nullptr, 0_sz, &t_name[0])};
 
-        if (t_ecode == RCODE_NO_ERROR && var_size > 0)
+        if (ecode == RCODE_NO_ERROR && var_size > 1)
         {
-            value.reserve(var_size);
-            value.resize(var_size - 1_sz);
+            value.resize(var_size);
+            ecode = getenv_s(&var_size, &value[0], var_size, &t_name[0]);
 
-            t_ecode = getenv_s(&var_size, &value[0], var_size, &t_name[0]);
-
-            // Clear null allocations on failure
-            if (t_ecode != RCODE_NO_ERROR)
+            // Trim null terminator on success
+            if (ecode == RCODE_NO_ERROR)
+            {
+                value.pop_back();
+            }
+            else  // Clear partially-allocated data on failure
             {
                 value.clear();
             }

@@ -33,7 +33,7 @@ namespace scan
         Hostname(Hostname&&) = default;
         Hostname(const string& t_name);
 
-        virtual ~Hostname() = default;
+        ~Hostname() = default;
 
     public:  /* Operators */
         Hostname& operator=(const Hostname&) = default;

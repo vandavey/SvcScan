@@ -37,16 +37,6 @@
 * @brief
 *     Initialize the object.
 */
-scan::TlsClient::TlsClient(TlsClient&& t_client) noexcept
-    : TcpClient{t_client.m_io_ctx, t_client.m_args_ap, t_client.m_rc_ap}
-{
-    *this = std::move(t_client);
-}
-
-/**
-* @brief
-*     Initialize the object.
-*/
 scan::TlsClient::TlsClient(io_context_t& t_io_ctx,
                            shared_ptr<Args> t_argsp,
                            shared_ptr<TextRc> t_rcp)
@@ -72,7 +62,7 @@ scan::TlsClient::TlsClient(io_context_t& t_io_ctx,
 */
 scan::TlsClient::~TlsClient()
 {
-    if (is_open())
+    if (m_ssl_streamp != nullptr && is_open())
     {
         net_error_code_t discard_ecode;
         socket().close(discard_ecode);
@@ -81,26 +71,11 @@ scan::TlsClient::~TlsClient()
 
 /**
 * @brief
-*     Move assignment operator overload.
-*/
-scan::TlsClient& scan::TlsClient::operator=(TlsClient&& t_client) noexcept
-{
-    if (this != &t_client)
-    {
-        m_ssl_ctxp = std::move(t_client.m_ssl_ctxp);
-        m_ssl_streamp = std::move(t_client.m_ssl_streamp);
-        TcpClient::operator=(std::move(t_client));
-    }
-    return *this;
-}
-
-/**
-* @brief
 *     Close the underlying TCP socket.
 */
 void scan::TlsClient::close()
 {
-    if (is_open())
+    if (m_ssl_streamp != nullptr && is_open())
     {
         net_error_code_t ecode;
         socket().close(ecode);
@@ -121,6 +96,7 @@ void scan::TlsClient::connect(const Endpoint& t_ep)
         throw ArgEx{INVALID_ENDPOINT_MSG, "t_ep"};
     }
 
+    m_connected = false;
     m_svc_info.addr = t_ep.addr;
     m_svc_info.port(t_ep.port);
 
@@ -137,7 +113,6 @@ void scan::TlsClient::connect(const Endpoint& t_ep)
         if (success_check())
         {
             handshake();
-            m_connected = valid_handshake();
 
             if (m_connected && net::no_error(m_ecode) && m_verbose)
             {
@@ -241,7 +216,10 @@ scan::Response<> scan::TlsClient::request(const Request<>& t_request)
                 }
                 while (bytes_read > 0 && net::no_error(m_ecode));
 
-                response.parse(parser.get());
+                if (parser.is_done())
+                {
+                    response.parse(parser.get());
+                }
             }
         }
     }
@@ -413,7 +391,12 @@ std::string scan::TlsClient::cipher_suite() const
 
     if (cipherp != nullptr)
     {
-        suite = SSL_CIPHER_standard_name(cipherp);
+        const char* name{SSL_CIPHER_standard_name(cipherp)};
+
+        if (name != nullptr)
+        {
+            suite = name;
+        }
     }
     return suite;
 }

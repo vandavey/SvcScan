@@ -27,14 +27,20 @@ int main(int argc, char* argv[])
     ArgParser parser;
     int exit_code{RCODE_ERROR};
 
-    // Parse arguments and execute scan
-    if (parser.parse(argc, argv))
+    try  // Parse arguments and execute scan
     {
-        exit_code = exec_scan(parser.args);
+        if (parser.parse(argc, argv))
+        {
+            exit_code = exec_scan(parser.args);
+        }
+        else if (parser.help_shown())
+        {
+            exit_code = RCODE_NO_ERROR;
+        }
     }
-    else if (parser.help_shown())
+    catch (const Exception& ex)
     {
-        exit_code = RCODE_NO_ERROR;
+        util::except(ex);
     }
 
 #ifdef _DEBUG
@@ -56,18 +62,17 @@ int scan::exec_scan(const Args& t_args)
     unique_ptr<TcpScanner> scannerp;
     shared_ptr<Args> argsp{std::make_shared<Args>(t_args)};
 
-    // Use SSL/TLS capable TCP scanner
-    if (t_args.tls_enabled)
+    try  // Construct scanner and execute network scan
     {
-        scannerp = std::make_unique<TlsScanner>(io_ctx, argsp);
-    }
-    else  // Use standard TCP scanner
-    {
-        scannerp = std::make_unique<TcpScanner>(io_ctx, argsp);
-    }
+        if (t_args.tls_enabled)
+        {
+            scannerp = std::make_unique<TlsScanner>(io_ctx, argsp);
+        }
+        else  // Use standard TCP scanner
+        {
+            scannerp = std::make_unique<TcpScanner>(io_ctx, argsp);
+        }
 
-    try  // Execute network scan
-    {
         scannerp->scan();
         rcode = RCODE_NO_ERROR;
     }
@@ -75,5 +80,6 @@ int scan::exec_scan(const Args& t_args)
     {
         util::except(ex);
     }
+
     return rcode;
 }

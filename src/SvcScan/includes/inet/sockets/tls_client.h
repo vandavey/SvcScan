@@ -9,6 +9,7 @@
 #ifndef SCAN_TLS_CLIENT_H
 #define SCAN_TLS_CLIENT_H
 
+#include <cstddef>
 #include <boost/asio/ssl/context.hpp>
 #include <boost/asio/ssl/error.hpp>
 #include <boost/asio/ssl/verify_context.hpp>
@@ -45,17 +46,17 @@ namespace scan
     public:  /* Constructors & Destructor */
         TlsClient() = delete;
         TlsClient(const TlsClient&) = delete;
-        TlsClient(TlsClient&& t_client) noexcept;
+        TlsClient(TlsClient&&) = delete;
 
         TlsClient(io_context_t& t_io_ctx,
                   shared_ptr<Args> t_argsp,
                   shared_ptr<TextRc> t_rcp);
 
-        virtual ~TlsClient();
+        ~TlsClient() override;
 
     public:  /* Operators */
         TlsClient& operator=(const TlsClient&) = delete;
-        TlsClient& operator=(TlsClient&& t_client) noexcept;
+        TlsClient& operator=(TlsClient&&) = delete;
 
     public:  /* Methods */
         /**

@@ -7,7 +7,7 @@
 #pragma once
 
 #ifndef SCAN_LOGIC_EX_H
-#define SCAN_LOGIC_EX_h
+#define SCAN_LOGIC_EX_H
 
 #include <string>
 #include "../utils/aliases.h"
@@ -32,7 +32,7 @@ namespace scan
         LogicEx(LogicEx&&) = default;
         LogicEx(const string& t_msg, const string& t_caller);
 
-        virtual ~LogicEx() = default;
+        ~LogicEx() override = default;
 
     public:  /* Operators */
         LogicEx& operator=(const LogicEx&) = default;

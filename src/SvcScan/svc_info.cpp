@@ -4,6 +4,7 @@
 * @brief
 *     Source file for network application service information.
 */
+#include <utility>
 #include "includes/console/util.h"
 #include "includes/errors/error_const_defs.h"
 #include "includes/errors/runtime_ex.h"
@@ -14,7 +15,7 @@
 * @brief
 *     Initialize the object.
 */
-scan::SvcInfo::SvcInfo() noexcept
+scan::SvcInfo::SvcInfo()
 {
     proto = PROTO;
     state(HostState::unknown);
@@ -79,7 +80,7 @@ void scan::SvcInfo::parse_banner(const string& t_banner)
 * @brief
 *     Reset the underlying network service information.
 */
-void scan::SvcInfo::reset() noexcept
+void scan::SvcInfo::reset()
 {
     *this = SvcInfo{};
 }
@@ -89,10 +90,11 @@ void scan::SvcInfo::reset() noexcept
 *     Reset the underlying network service information and
 *     assign a value to the underlying IPv4 address field.
 */
-void scan::SvcInfo::reset(const string& t_addr) noexcept
+void scan::SvcInfo::reset(const string& t_addr)
 {
+    string buffer{t_addr};
     reset();
-    addr = t_addr;
+    addr = std::move(buffer);
 }
 
 /**

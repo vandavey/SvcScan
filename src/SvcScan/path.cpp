@@ -54,29 +54,32 @@ bool scan::path::path_exists(const path_t& t_file_path)
 */
 scan::PathInfo scan::path::path_info(const path_t& t_file_path)
 {
-    PathInfo info;
-    error_code ecode;
+    PathInfo info{PathInfo::empty};
 
-    const path_t file_path{resolve_path(t_file_path)};
-
-    switch (filesystem::status(file_path, ecode).type())
+    if (!t_file_path.empty())
     {
-        case file_type::none:
-            info = PathInfo::empty;
-            break;
-        case file_type::not_found:
-            info = path_info_not_found(file_path);
-            break;
-        case file_type::directory:
-            info = PathInfo::directory;
-            break;
-        case file_type::regular:
-        case file_type::symlink:
-            info = PathInfo::file;
-            break;
-        default:
-            info = PathInfo::unknown;
-            break;
+        error_code ecode;
+        const path_t file_path{resolve_path(t_file_path)};
+
+        switch (filesystem::status(file_path, ecode).type())
+        {
+            case file_type::none:
+                info = PathInfo::empty;
+                break;
+            case file_type::not_found:
+                info = path_info_not_found(file_path);
+                break;
+            case file_type::directory:
+                info = PathInfo::directory;
+                break;
+            case file_type::regular:
+            case file_type::symlink:
+                info = PathInfo::file;
+                break;
+            default:
+                info = PathInfo::unknown;
+                break;
+        }
     }
     return info;
 }

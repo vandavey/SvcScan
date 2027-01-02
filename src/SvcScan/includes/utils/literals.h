@@ -10,6 +10,7 @@
 #define SCAN_LITERALS_H
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include "aliases.h"
 
@@ -40,6 +41,15 @@ namespace scan
     constexpr size_t operator""_sz(uint64_t t_num) noexcept
     {
         return static_cast<size_t>(t_num);
+    }
+
+    /**
+    * @brief
+    *     Pointer difference type integer user-defined literal.
+    */
+    constexpr ptrdiff_t operator""_df(uint64_t t_num) noexcept
+    {
+        return static_cast<ptrdiff_t>(t_num);
     }
 
     /**

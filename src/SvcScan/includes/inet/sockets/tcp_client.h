@@ -9,6 +9,7 @@
 #ifndef SCAN_TCP_CLIENT_H
 #define SCAN_TCP_CLIENT_H
 
+#include <cstddef>
 #include <boost/asio/detail/socket_option.hpp>
 #include "../../console/args.h"
 #include "../../resources/text_rc.h"
@@ -55,7 +56,7 @@ namespace scan
     public:  /* Constructors & Destructor */
         TcpClient() = delete;
         TcpClient(const TcpClient&) = delete;
-        TcpClient(TcpClient&& t_client) noexcept;
+        TcpClient(TcpClient&&) = delete;
 
         TcpClient(io_context_t& t_io_ctx,
                   shared_ptr<Args> t_argsp,
@@ -65,7 +66,7 @@ namespace scan
 
     public:  /* Operators */
         TcpClient& operator=(const TcpClient&) = delete;
-        TcpClient& operator=(TcpClient&& t_client) noexcept;
+        TcpClient& operator=(TcpClient&&) = delete;
 
     public:  /* Methods */
         /**

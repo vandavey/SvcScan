@@ -9,6 +9,7 @@
 #ifndef SCAN_TCP_SCANNER_H
 #define SCAN_TCP_SCANNER_H
 
+#include <cstddef>
 #include <boost/beast/http/verb.hpp>
 #include "../../concepts/socket_concepts.h"
 #include "../../console/args.h"
@@ -74,21 +75,21 @@ namespace scan
     public:  /* Constructors & Destructor */
         TcpScanner() = delete;
         TcpScanner(const TcpScanner&) = delete;
-        TcpScanner(TcpScanner&& t_scanner) noexcept;
+        TcpScanner(TcpScanner&&) = delete;
         TcpScanner(io_context_t& t_io_ctx, shared_ptr<Args> t_argsp);
 
         virtual ~TcpScanner() = default;
 
     public:  /* Operators */
         TcpScanner& operator=(const TcpScanner&) = delete;
-        TcpScanner& operator=(TcpScanner&& t_scanner) noexcept;
+        TcpScanner& operator=(TcpScanner&&) = delete;
 
     public:  /* Methods */
         void scan();
         void wait();
 
     protected:  /* Methods */
-        void add_service(const SvcInfo& t_info);
+        void add_service(SvcInfo&& t_info);
         void parse_argsp(shared_ptr<Args> t_argsp);
         virtual void post_port_scan(port_t t_port);
         void print_progress() const;

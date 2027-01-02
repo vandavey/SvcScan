@@ -248,8 +248,10 @@
     <ClInclude Include="includes/concepts/socket_concepts.h" />
     <ClInclude Include="includes/concepts/thread_concepts.h" />
     <ClInclude Include="includes/console/arg_parser.h" />
+    <ClInclude Include="includes/console/arg_type.h" />
     <ClInclude Include="includes/console/args.h" />
     <ClInclude Include="includes/console/color.h" />
+    <ClInclude Include="includes/console/console_const_defs.h" />
     <ClInclude Include="includes/console/indexed_arg.h" />
     <ClInclude Include="includes/console/severity.h" />
     <ClInclude Include="includes/console/util.h" />

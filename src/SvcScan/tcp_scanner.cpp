@@ -30,48 +30,15 @@
 * @brief
 *     Initialize the object.
 */
-scan::TcpScanner::TcpScanner(TcpScanner&& t_scanner) noexcept
-    : m_io_ctx{t_scanner.m_io_ctx}
-{
-    *this = std::move(t_scanner);
-}
-
-/**
-* @brief
-*     Initialize the object.
-*/
 scan::TcpScanner::TcpScanner(io_context_t& t_io_ctx, shared_ptr<Args> t_argsp)
-    : m_io_ctx{t_io_ctx}, m_pool{t_argsp->threads}
+    : m_io_ctx{t_io_ctx}, m_pool{t_argsp ? t_argsp->threads : 0U}
 {
+    if (t_argsp == nullptr)
+    {
+        throw NullPtrEx{"t_argsp"};
+    }
     m_rc_ap = std::make_shared<TextRc>(CSV_DATA);
     parse_argsp(t_argsp);
-}
-
-/**
-* @brief
-*     Move assignment operator overload.
-*/
-scan::TcpScanner& scan::TcpScanner::operator=(TcpScanner&& t_scanner) noexcept
-{
-    if (this != &t_scanner)
-    {
-        scoped_lock lock{m_ports_mtx, m_services_mtx, m_statuses_mtx};
-
-        m_args_ap = std::move(t_scanner.m_args_ap.load());
-        m_rc_ap = std::move(t_scanner.m_rc_ap.load());
-        m_services = std::move(t_scanner.m_services);
-        m_statuses = std::move(t_scanner.m_statuses);
-        m_timeout = std::move(t_scanner.m_timeout);
-        m_timer = std::move(t_scanner.m_timer);
-        m_uri = std::move(t_scanner.m_uri);
-
-        out_json = t_scanner.out_json.load();
-        out_path = std::move(t_scanner.out_path);
-        ports = std::move(t_scanner.ports);
-        target = std::move(t_scanner.target);
-        verbose = t_scanner.verbose.load();
-    }
-    return *this;
 }
 
 /**
@@ -88,7 +55,7 @@ void scan::TcpScanner::scan()
 
     // Post scan tasks to the thread pool
     {
-        scoped_lock lock{m_ports_mtx};
+        lock_t lock{m_ports_mtx};
 
         if (!net::valid_port(ports))
         {
@@ -121,10 +88,10 @@ void scan::TcpScanner::wait()
 *     Add service information to the underlying service
 *     list. Locks the underlying service list mutex.
 */
-void scan::TcpScanner::add_service(const SvcInfo& t_info)
+void scan::TcpScanner::add_service(SvcInfo&& t_info)
 {
-    scoped_lock lock{m_services_mtx};
-    m_services.emplace_back(t_info);
+    lock_t lock{m_services_mtx};
+    m_services.emplace_back(std::move(t_info));
 }
 
 /**
@@ -144,7 +111,7 @@ void scan::TcpScanner::parse_argsp(shared_ptr<Args> t_argsp)
     verbose = t_argsp->verbose;
 
     {
-        scoped_lock lock{m_ports_mtx};
+        lock_t lock{m_ports_mtx};
 
         for (const uint_t& port : ports = t_argsp->ports)
         {
@@ -187,7 +154,7 @@ void scan::TcpScanner::post_port_scan(port_t t_port)
             clientp->disconnect();
         }
 
-        add_service(clientp->svcinfo());
+        add_service(std::move(clientp->svcinfo()));
         set_status(t_port, TaskStatus::complete);
 
         clientp->close();
@@ -305,7 +272,7 @@ void scan::TcpScanner::scan_startup()
 */
 void scan::TcpScanner::set_status(port_t t_port, TaskStatus t_status)
 {
-    scoped_lock lock{m_statuses_mtx};
+    lock_t lock{m_statuses_mtx};
     m_statuses[t_port] = t_status;
 }
 
@@ -343,7 +310,7 @@ double scan::TcpScanner::calc_progress(size_t& t_completed) const
     t_completed = completed_tasks();
 
     double percentage{0.0};
-    scoped_lock lock{m_ports_mtx};
+    lock_t lock{m_ports_mtx};
 
     if (ports.size() > 0)
     {
@@ -425,7 +392,7 @@ std::string scan::TcpScanner::scan_progress() const
     size_t completed{0_sz};
     double percentage{calc_progress(completed)};
 
-    scoped_lock lock{m_ports_mtx};
+    lock_t lock{m_ports_mtx};
     const size_t remaining{ports.size() - completed};
 
     const string progress = algo::fstr("Approximately %\\% complete (% % remaining)",

@@ -10,6 +10,7 @@
 #define SCAN_SVC_INFO_H
 
 #include <array>
+#include <cstddef>
 #include <string>
 #include "../../ranges/algo.h"
 #include "../../utils/aliases.h"
@@ -47,8 +48,8 @@ namespace scan
         port_t m_port;      // Target port number
 
     public:  /* Constructors & Destructor */
-        SvcInfo() noexcept;
-        SvcInfo(const SvcInfo&) = default;
+        SvcInfo();
+        SvcInfo(const SvcInfo&) = delete;
         SvcInfo(SvcInfo&&) = default;
         SvcInfo(const Endpoint& t_ep, HostState t_state = HostState::unknown);
 
@@ -56,10 +57,10 @@ namespace scan
                 const string& t_banner,
                 HostState t_state = HostState::open);
 
-        virtual ~SvcInfo() = default;
+        ~SvcInfo() = default;
 
     public:  /* Operators */
-        SvcInfo& operator=(const SvcInfo&) = default;
+        SvcInfo& operator=(const SvcInfo&) = delete;
         SvcInfo& operator=(SvcInfo&&) = default;
 
     public:  /* Methods */
@@ -151,9 +152,9 @@ namespace scan
 
         /**
         * @brief
-        *     Get a constant reference to the underlying port number string.
+        *     Get a copy of the underlying port number string.
         */
-        constexpr const string port_str() const
+        constexpr string port_str() const
         {
             return algo::fstr("%/%", m_port, proto);
         }
@@ -182,8 +183,8 @@ namespace scan
         }
 
         void parse_banner(const string& t_banner);
-        void reset() noexcept;
-        void reset(const string& t_addr) noexcept;
+        void reset();
+        void reset(const string& t_addr);
 
         string details(bool t_colorize = false) const;
 

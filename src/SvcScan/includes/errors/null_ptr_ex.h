@@ -33,7 +33,7 @@ namespace scan
             requires AtLeastOne<ArgsT...>
         NullPtrEx(ArgsT&&... t_args);
 
-        virtual ~NullPtrEx() = default;
+        ~NullPtrEx() override = default;
 
     public:  /* Operators */
         NullPtrEx& operator=(const NullPtrEx&) = default;

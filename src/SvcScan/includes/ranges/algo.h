@@ -12,11 +12,15 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <iterator>
+#include <limits>
 #include <numeric>
 #include <ranges>
+#include <regex>
+#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -83,7 +87,7 @@ namespace scan::algo
         requires AtLeastOne<ArgsT...>
     constexpr common_type_t<ArgsT...> (max)(ArgsT&&... t_nums)
     {
-        return (ranges::max)({std::forward<ArgsT>(t_nums)...});
+        return (ranges::max)({static_cast<common_type_t<ArgsT...>>(t_nums)...});
     }
 
     /**
@@ -94,7 +98,7 @@ namespace scan::algo
         requires AtLeastOne<ArgsT...>
     constexpr common_type_t<ArgsT...> (min)(ArgsT&&... t_nums)
     {
-        return (ranges::min)({std::forward<ArgsT>(t_nums)...});
+        return (ranges::min)({static_cast<common_type_t<ArgsT...>>(t_nums)...});
     }
 
     /**
@@ -102,7 +106,7 @@ namespace scan::algo
     *     Get an iterator to the beginning of the given range.
     */
     template<BasicFwdRange R>
-    constexpr iterator_t<R> begin(R&& t_range) noexcept(FwdRange<R>)
+    constexpr FwdIterFor<R> auto begin(R&& t_range) noexcept(FwdRange<R>)
     {
         return ranges::begin(std::forward<R>(t_range));
     }
@@ -112,7 +116,7 @@ namespace scan::algo
     *     Get an iterator to the end of the given range.
     */
     template<BasicFwdRange R>
-    constexpr iterator_t<R> end(R&& t_range) noexcept(FwdRange<R>)
+    constexpr FwdIterFor<R> auto end(R&& t_range) noexcept(FwdRange<R>)
     {
         return ranges::end(std::forward<R>(t_range));
     }
@@ -130,10 +134,11 @@ namespace scan::algo
     * @brief
     *     Find the first matching value in the given range.
     */
-    template<Range R, SameByValue<range_value_t<R>> T>
-    constexpr Iter auto find(const R& t_range, T&& t_value)
+    template<BorrowedRange R, SameByValue<range_value_t<remove_cvref_t<R>>> T>
+        requires Range<remove_cvref_t<R>>
+    constexpr Iter auto find(R&& t_range, T&& t_value)
     {
-        return ranges::find(t_range, std::forward<T>(t_value));
+        return ranges::find(std::forward<R>(t_range), std::forward<T>(t_value));
     }
 
     /**
@@ -168,7 +173,7 @@ namespace scan::algo
                               const string& t_old_sub,
                               const string& t_new_sub)
     {
-        if (!t_data.empty() && t_old_sub != t_new_sub)
+        if (!t_data.empty() && !t_old_sub.empty() && t_old_sub != t_new_sub)
         {
             size_t index{0_sz};
 
@@ -262,14 +267,24 @@ namespace scan::algo
     *     Split the given data into a range view using the specified delimiter.
     */
     template<LShift T>
+    constexpr ViewOf<string> auto split(T&& t_data, string&& t_delim)
+    {
+        return to_string(std::forward<T>(t_data))
+             | views::split(std::move(t_delim))
+             | views::transform([](auto&& l_view) constexpr -> string
+               {
+                   return string{algo::begin(l_view), algo::end(l_view)};
+               });
+    }
+
+    /**
+    * @brief
+    *     Split the given data into a range view using the specified delimiter.
+    */
+    template<LShift T>
     constexpr ViewOf<string> auto split(T&& t_data, const string& t_delim)
     {
-        View auto values{to_string(std::forward<T>(t_data)) | views::split(t_delim)};
-
-        return std::move(values) | views::transform([](View auto&& l_view) -> string
-        {
-            return string{algo::begin(l_view), algo::end(l_view)};
-        });
+        return split(std::forward<T>(t_data), string{t_delim});
     }
 
     /**
@@ -312,8 +327,14 @@ namespace scan::algo
     template<BasicFwdRange R, PushableRangeOf<range_value_t<R>> OutR>
     constexpr OutR& transfer(R&& t_from_range, OutR& t_to_range)
     {
-        return Const<R> ? copy(std::forward<R>(t_from_range), t_to_range)
-                        : move(std::forward<R>(t_from_range), t_to_range);
+        if constexpr (Const<R>)
+        {
+            return copy(std::forward<R>(t_from_range), t_to_range);
+        }
+        else
+        {
+            return move(std::forward<R>(t_from_range), t_to_range);
+        }
     }
 
     /**
@@ -354,7 +375,7 @@ namespace scan::algo
     *     to the last value in the specified range.
     */
     template<BasicFwdRange R>
-    constexpr bool is_last(R&& t_range, iterator_t<R> t_iter)
+    constexpr bool is_last(R&& t_range, FwdIterFor<R> auto t_iter)
     {
         return algo::next(t_iter) == algo::end(std::forward<R>(t_range));
     }
@@ -394,14 +415,16 @@ namespace scan::algo
     constexpr size_t count(const string& t_data, const string& t_sub) noexcept
     {
         size_t count{0_sz};
-        size_t offset{0_sz};
 
-        size_t index;
-
-        while (!is_npos(index = t_data.find(t_sub, offset)))
+        if (!t_sub.empty())
         {
-            offset = t_data.find(t_sub, index + t_sub.size());
-            ++count;
+            size_t offset{0_sz};
+
+            while ((offset = t_data.find(t_sub, offset)) != NPOS)
+            {
+                ++count;
+                offset += t_sub.size();
+            }
         }
         return count;
     }
@@ -416,28 +439,25 @@ namespace scan::algo
                               bool t_after_sub = false)
         noexcept
     {
-        size_t count{0_sz};
-        size_t offset{0_sz};
+        size_t index{NPOS};
 
-        size_t index;
-        size_t match_offset{NPOS};
-
-        while (!is_npos(index = t_data.find(t_sub, offset)))
+        if (!t_sub.empty())
         {
-            if (++count == t_n)
+            size_t count{0_sz};
+            size_t offset{0_sz};
+
+            while ((offset = t_data.find(t_sub, offset)) != NPOS)
             {
-                match_offset = index;
-                break;
+                if (++count == t_n)
+                {
+                    index = offset;
+                    break;
+                }
+                offset += t_sub.size();
             }
-            offset = t_data.find(t_sub, index + t_sub.size());
         }
 
-        // Offset match position to exclude substring
-        if (t_after_sub && !sum_overflow(match_offset, t_sub.size()))
-        {
-            match_offset += t_sub.size();
-        }
-        return match_offset;
+        return t_after_sub && index != NPOS ? index + t_sub.size() : index;
     }
 
     /**
@@ -456,26 +476,16 @@ namespace scan::algo
     constexpr size_t max_key_size(const StringMap auto&... t_maps)
         requires AtLeastOne<decltype(t_maps)...>
     {
-        return (max)([](const StringMap auto& l_map) -> size_t
+        return (max)([](const StringMap auto& l_map) constexpr -> size_t
         {
             size_t max_size{0_sz};
 
-            for (const StringPair auto& pair : l_map)
+            for (const auto& [key, _] : l_map)
             {
-                max_size = (max)(max_size, pair.first.size());
+                max_size = (max)(max_size, key.size());
             }
             return max_size;
         }(t_maps)...);
-    }
-
-    /**
-    * @brief
-    *     Get the size of the given range.
-    */
-    template<FwdRange R>
-    constexpr range_size_t<R> size(R&& t_range) noexcept
-    {
-        return ranges::size(std::forward<R>(t_range));
     }
 
     /**
@@ -532,37 +542,37 @@ namespace scan::algo
         // Replace escaped moduli with placeholders
         const string msg{replace(t_msg, concat("\\", MOD), MOD_PLACEHOLDER)};
 
-        string fmt_msg;
+        string result;
 
         for (const char* p{&msg[0]}; *p != CHAR_NULL; ++p)
         {
             if (*p == *MOD)
             {
-                fmt_msg += to_string(std::forward<T>(t_arg));
+                result += to_string(std::forward<T>(t_arg));
 
                 if constexpr (AtLeastOne<ArgsT...>)
                 {
-                    fmt_msg += fstr(++p, to_string(std::forward<ArgsT>(t_args))...);
+                    result += fstr(++p, to_string(std::forward<ArgsT>(t_args))...);
                     break;
                 }
-                fmt_msg += ++p;
+                result += ++p;
                 break;
             }
-            fmt_msg += *p;
+            result += *p;
         }
-        return replace(fmt_msg, MOD_PLACEHOLDER, MOD);
+        return replace(result, MOD_PLACEHOLDER, MOD);
     }
 
     /**
     * @brief
     *     Join the values of the given range using the specified delimiter.
     */
-    template<LShiftRange R>
+    template<LShiftBasicFwdRange R>
     constexpr string join(const R& t_range, const string& t_delim)
     {
         string result;
 
-        for (const_iterator_t<R> it{algo::begin(t_range)}; it != algo::end(t_range); ++it)
+        for (FwdIterFor<R> auto it{algo::begin(t_range)}; it != algo::end(t_range); ++it)
         {
             result += to_string(*it);
 
@@ -590,7 +600,9 @@ namespace scan::algo
     */
     constexpr string& normalize_eol(string& t_data, Eol t_eol = Eol::lf)
     {
-        return replace(t_data, vector<string>{CRLF, CR, LF}, eol(t_eol));
+        replace(t_data, vector<string>{CRLF, CR}, LF);
+        replace(t_data, LF, eol(t_eol));
+        return t_data;
     }
 
     /**
@@ -600,7 +612,8 @@ namespace scan::algo
     */
     constexpr string normalize_eol(const string& t_data, Eol t_eol = Eol::lf)
     {
-        return replace(t_data, vector<string>{CRLF, CR, LF}, eol(t_eol));
+        string buffer{t_data};
+        return normalize_eol(buffer, t_eol);
     }
 
     /**
@@ -632,11 +645,14 @@ namespace scan::algo
     constexpr string pad(const string& t_data, size_t t_result_size)
     {
         string padded_data{t_data};
-        const size_t delta{t_result_size - t_data.size()};
 
-        if (valid_offset(delta))
+        const size_t offset{t_result_size > t_data.size()
+                            ? t_result_size - t_data.size()
+                            : 0_sz};
+
+        if (valid_offset(offset))
         {
-            padded_data += pad(delta);
+            padded_data += pad(offset);
         }
         return padded_data;
     }
@@ -648,8 +664,7 @@ namespace scan::algo
     constexpr string trim_left(const string& t_data)
     {
         string data{t_data};
-        data.erase(0_sz, data.find_first_not_of(TRIM_CHARS));
-        return data;
+        return data.erase(0_sz, data.find_first_not_of(TRIM_CHARS));
     }
 
     /**
@@ -659,8 +674,16 @@ namespace scan::algo
     constexpr string trim_right(const string& t_data)
     {
         string data{t_data};
-        data.erase(data.find_last_not_of(TRIM_CHARS) + 1_sz);
-        return data;
+        return data.erase(data.find_last_not_of(TRIM_CHARS) + 1_sz);
+    }
+
+    /**
+    * @brief
+    *     Remove all leading and trailing whitespace characters from the given data.
+    */
+    constexpr string trim(const string& t_data)
+    {
+        return trim_left(trim_right(t_data));
     }
 
     /**
@@ -786,12 +809,12 @@ namespace scan::algo
 
                 wrap_index = line.find_last_of(WRAP_CHARS, max_wrap_index);
 
-                // Wrap based on size
+                // Wrap by size
                 if (is_npos(wrap_index) || wrap_index < i)
                 {
                     wrap_index = (max)((min)(i + rem_size, ln_size), i + 1_sz);
                 }
-                else  // Wrap based on delimiter
+                else  // Wrap by delimiter
                 {
                     wrap_index = (min)(wrap_index + 1_sz, ln_size);
                 }
@@ -833,9 +856,17 @@ namespace scan::algo
     *     swapped when the maximum value is less than the minimum value.
     */
     template<Integral T>
+        requires NotSame<T, bool>
     constexpr ViewOf<T> auto iota(T t_min, T t_max)
     {
-        return views::iota((min)(t_min, t_max), (max)(t_min, t_max) + 1);
+        const T lower{(min)(t_min, t_max)};
+        const T upper{(max)(t_min, t_max)};
+
+        if (upper == (std::numeric_limits<T>::max)())
+        {
+            throw std::out_of_range{"Inclusive upper bound exceeds representable range"};
+        }
+        return views::iota(lower, static_cast<T>(upper + T{1}));
     }
 
     /**
@@ -915,7 +946,7 @@ namespace scan::algo
         vector<string> vect;
         t_count = t_count == 0_sz ? NPOS : t_count;
 
-        for (size_t i{0_sz}; i < size(t_range) && i < t_count; ++i)
+        for (size_t i{0_sz}; i < ranges::size(t_range) && i < t_count; ++i)
         {
             vect.emplace_back(to_string(t_range[i]));
         }
@@ -953,9 +984,9 @@ namespace scan::algo
     {
         M map{};
 
-        for (const StringPair auto& pair : t_map)
+        for (const auto& [key, value] : t_map)
         {
-            map[pad(pair.first, t_field_size)] = pair.second;
+            map[pad(key, t_field_size)] = value;
         }
         return map;
     }
@@ -963,9 +994,15 @@ namespace scan::algo
     bool is_integral(const string& t_data, bool t_unsigned = false);
     bool is_integral(const StringLikeRange auto& t_range, bool t_unsigned = false);
     bool matches(const string& t_data, const string& t_rgx_pattern);
+    bool matches(const string& t_data, const regex& t_rgx);
+    bool to_int(const string& t_data, int& t_result) noexcept;
+    bool to_uint(const string& t_data, uint_t& t_result) noexcept;
+    bool to_word(const string& t_data, uint16_t& t_result) noexcept;
 
     uint16_t to_word(const string& t_data);
     uint_t to_uint(const string& t_data);
+
+    int to_int(const string& t_data);
 
     string to_lower(const string& t_data);
     string to_upper(const string& t_data);
@@ -1000,7 +1037,7 @@ inline std::vector<scan::IndexedArg> scan::algo::enumerate(const Range auto& t_r
     vector<IndexedArg> indexed_args;
 
     // Enumerate all range values
-    for (size_t i{0_sz}; i < size(t_range); ++i)
+    for (size_t i{0_sz}; i < ranges::size(t_range); ++i)
     {
         if (t_filter.empty() || matches(t_range[i], t_filter))
         {

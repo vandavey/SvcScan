@@ -9,8 +9,8 @@
 #ifndef SCAN_JSON_H
 #define SCAN_JSON_H
 
+#include <cstddef>
 #include <string>
-#include <utility>
 #include <boost/json/array.hpp>
 #include <boost/json/kind.hpp>
 #include <boost/json/object.hpp>
@@ -188,7 +188,7 @@ inline boost::json::array scan::json::make_array(const Range auto& t_range)
     {
         json_array.emplace_back(value);
     }
-    return std::move(json_array);
+    return json_array;
 }
 
 /**
@@ -199,11 +199,11 @@ inline boost::json::object scan::json::make_object(const StringMap auto& t_map)
 {
     object_t json_obj;
 
-    for (const StringPair auto& pair : t_map)
+    for (const auto& [key, value] : t_map)
     {
-        json_obj[pair.first] = pair.second;
+        json_obj[key] = value;
     }
-    return std::move(json_obj);
+    return json_obj;
 }
 
 #endif // !SCAN_JSON_H

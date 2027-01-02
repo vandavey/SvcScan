@@ -13,6 +13,7 @@
 #include <ws2tcpip.h>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
+#include <openssl/crypto.h>
 #include <openssl/x509.h>
 #include "includes/console/util.h"
 #include "includes/errors/arg_ex.h"
@@ -103,10 +104,8 @@ bool scan::net::valid_ipv4_fmt(const string& t_addr)
 */
 bool scan::net::valid_port(const string& t_port, bool t_ign_zero)
 {
-    const bool is_empty{t_port.empty()};
-    const bool is_integral{algo::is_integral(t_port, true)};
-
-    return !is_empty && is_integral && valid_port(std::stoi(t_port), t_ign_zero);
+    port_t port_num{PORT_NULL};
+    return algo::to_word(t_port, port_num) && valid_port(port_num, t_ign_zero);
 }
 
 /**
@@ -171,11 +170,17 @@ std::string scan::net::x509_name(X509_NAME* t_namep)
 
     if (t_namep != nullptr)
     {
-        name = X509_NAME_oneline(t_namep, nullptr, 0);
+        char* raw_name{X509_NAME_oneline(t_namep, nullptr, 0)};
 
-        if (!name.empty())
+        if (raw_name != nullptr)
         {
-            name = algo::replace(name.substr(1_sz), "/", ", ");
+            name = raw_name;
+
+            if (!name.empty())
+            {
+                name = algo::replace(name.substr(1_sz), "/", ", ");
+            }
+            OPENSSL_free(raw_name);
         }
     }
     return name;

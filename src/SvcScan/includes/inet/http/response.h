@@ -53,7 +53,7 @@ namespace scan
         Response(Response&&) = default;
         Response(const message_t& t_msg);
 
-        virtual ~Response() = default;
+        ~Response() override = default;
 
     public:  /* Operators */
         Response& operator=(const Response&) = default;

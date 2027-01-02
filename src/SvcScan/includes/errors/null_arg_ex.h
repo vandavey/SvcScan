@@ -33,7 +33,7 @@ namespace scan
             requires AtLeastOne<ArgsT...>
         NullArgEx(ArgsT&&... t_args);
 
-        virtual ~NullArgEx() = default;
+        ~NullArgEx() override = default;
 
     protected:  /* Constructors */
         template<StringLike... ArgsT>

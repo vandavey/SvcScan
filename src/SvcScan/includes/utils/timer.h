@@ -38,7 +38,7 @@ namespace scan
         Timer(const Timer&) = default;
         Timer(Timer&&) = default;
 
-        virtual ~Timer() = default;
+        ~Timer() = default;
 
     public:  /* Operators */
         Timer& operator=(const Timer&) = default;
@@ -74,7 +74,7 @@ namespace scan
         */
         constexpr bool is_running() const noexcept
         {
-            return m_start_time > m_end_time && m_end_time != steady_time_point_t{};
+            return m_start_time > m_end_time && m_end_time == steady_time_point_t{};
         }
 
         /**
@@ -109,7 +109,7 @@ namespace scan
         *     Format the elapsed seconds duration of the given time-span.
         */
         template<Duration T>
-        constexpr string elapsed_sec(const hh_mm_ss<T> &t_hms) const
+        constexpr string elapsed_sec(const hh_mm_ss<T>& t_hms) const
         {
             const nanoseconds ns_subsec{t_hms.subseconds()};
             const milliseconds ms_subsec{chrono::duration_cast<milliseconds>(ns_subsec)};

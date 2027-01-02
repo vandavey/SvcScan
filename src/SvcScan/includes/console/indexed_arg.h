@@ -9,6 +9,7 @@
 #ifndef SCAN_INDEXED_ARG_H
 #define SCAN_INDEXED_ARG_H
 
+#include <cstddef>
 #include "../utils/aliases.h"
 #include "../utils/literals.h"
 
@@ -46,7 +47,7 @@ namespace scan
             value = t_value;
         }
 
-        virtual constexpr ~IndexedArg() = default;
+        constexpr ~IndexedArg() = default;
 
     public:  /* Operators */
         constexpr IndexedArg& operator=(const IndexedArg&) = default;

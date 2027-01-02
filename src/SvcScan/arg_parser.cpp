@@ -13,19 +13,6 @@
 #include "includes/inet/http/request.h"
 #include "includes/inet/net.h"
 #include "includes/inet/net_const_defs.h"
-#include "includes/utils/literals.h"
-
-/**
-* @brief
-*     Command-line argument enumeration.
-*/
-enum class scan::ArgParser::ArgType : uint8_t
-{
-    unknown,  // Unknown argument type
-    alias,    // Argument alias (e.g., -f)
-    flag,     // Argument flag (e.g., --foo)
-    value     // Positional or named argument value
-};
 
 /**
 * @brief
@@ -96,9 +83,9 @@ bool scan::ArgParser::is_value(const string& t_arg)
 */
 bool scan::ArgParser::error(const string& t_msg, bool t_valid)
 {
-    std::cout << usage() << LF;
+    std::cerr << usage() << LF;
     util::errorf(t_msg);
-    std::cout << LF;
+    std::cerr << LF;
 
     return m_valid = t_valid;
 }
@@ -191,32 +178,32 @@ bool scan::ArgParser::parse_aliases(List<string>& t_list)
             {
                 case CHAR_DASH:
                     continue;
-                case '?':
-                case 'h':
+                case HELP_FLAG_ALIAS:
+                case HELP_SYMBOL_FLAG_ALIAS:
                     valid = help();
                     break;
-                case 'v':
+                case VERBOSE_FLAG_ALIAS:
                     args.verbose = true;
                     break;
-                case 's':
+                case SSL_FLAG_ALIAS:
                     args.tls_enabled = true;
                     break;
-                case 'j':
+                case JSON_FLAG_ALIAS:
                     args.out_json = true;
                     break;
-                case 'p':
+                case PORT_FLAG_ALIAS:
                     valid = parse_ports(indexed_alias, proc_indexes);
                     break;
-                case 't':
+                case TIMEOUT_FLAG_ALIAS:
                     valid = parse_timeout(indexed_alias, proc_indexes);
                     break;
-                case 'T':
+                case THREADS_FLAG_ALIAS:
                     valid = parse_threads(indexed_alias, proc_indexes);
                     break;
-                case 'o':
+                case OUTPUT_FLAG_ALIAS:
                     valid = parse_path(indexed_alias, proc_indexes);
                     break;
-                case 'c':
+                case CURL_FLAG_ALIAS:
                     valid = parse_curl_uri(indexed_alias, proc_indexes);
                     break;
                 default:
@@ -292,39 +279,39 @@ bool scan::ArgParser::parse_flags(List<string>& t_list)
 
     for (const IndexedArg& indexed_flag : algo::enumerate(t_list, FLAG_RGX))
     {
-        if (indexed_flag.value == "--help")
+        if (indexed_flag.value == HELP_FLAG)
         {
             valid = help();
         }
-        else if (indexed_flag.value == "--verbose")
+        else if (indexed_flag.value == VERBOSE_FLAG)
         {
             args.verbose = true;
         }
-        else if (indexed_flag.value == "--json")
+        else if (indexed_flag.value == JSON_FLAG)
         {
             args.out_json = true;
         }
-        else if (indexed_flag.value == "--ssl")
+        else if (indexed_flag.value == SSL_FLAG)
         {
             args.tls_enabled = true;
         }
-        else if (indexed_flag.value == "--port")
+        else if (indexed_flag.value == PORT_FLAG)
         {
             valid = parse_ports(indexed_flag, proc_indexes);
         }
-        else if (indexed_flag.value == "--timeout")
+        else if (indexed_flag.value == TIMEOUT_FLAG)
         {
             valid = parse_timeout(indexed_flag, proc_indexes);
         }
-        else if (indexed_flag.value == "--threads")
+        else if (indexed_flag.value == THREADS_FLAG)
         {
             valid = parse_threads(indexed_flag, proc_indexes);
         }
-        else if (indexed_flag.value == "--output")
+        else if (indexed_flag.value == OUTPUT_FLAG)
         {
             valid = parse_path(indexed_flag, proc_indexes);
         }
-        else if (indexed_flag.value == "--curl")
+        else if (indexed_flag.value == CURL_FLAG)
         {
             valid = parse_curl_uri(indexed_flag, proc_indexes);
         }
@@ -414,31 +401,23 @@ bool scan::ArgParser::parse_port_range(const string& t_ports)
     bool valid{true};
     const string_array_t port_bounds{algo::split<2>(t_ports, "-")};
 
-    if (is_value(t_ports) && (valid = algo::is_integral(port_bounds, true)))
+    if (is_value(t_ports)
+        && algo::to_int(port_bounds[0], min_port)
+        && algo::to_int(port_bounds[1], max_port)
+        && net::valid_port(min_port, true)
+        && net::valid_port(max_port)
+        && min_port < max_port)
     {
-        min_port = std::stoi(port_bounds[0]);
-        max_port = std::stoi(port_bounds[1]);
-    }
-
-    if (valid && min_port < max_port)
-    {
-        for (const int& port_num : algo::iota(min_port, max_port))
+        for (const int port_num : algo::iota(min_port, max_port))
         {
-            // Allow (skip) port '0' when used in range
             if (port_num == PORT_NULL)
             {
                 continue;
             }
-
-            if (!net::valid_port(port_num))
-            {
-                valid = errorf("'%' is not a valid port number", port_num);
-                break;
-            }
             args.ports.emplace_back(static_cast<port_t>(port_num));
         }
     }
-    else  // Invalid port range
+    else  // Invalid minimum/maximum ports
     {
         valid = errorf("'%' is not a valid port range", t_ports);
     }
@@ -465,14 +444,16 @@ bool scan::ArgParser::parse_ports(const string& t_ports)
             }
             continue;
         }
+        port_t port_num{PORT_NULL};
 
-        if (!net::valid_port(port))
+        if (!algo::to_word(port, port_num) || !net::valid_port(port_num))
         {
             valid = errorf("'%' is not a valid port number", port);
             break;
         }
-        args.ports.emplace_back(static_cast<port_t>(std::stoi(port)));
+        args.ports.emplace_back(port_num);
     }
+
     return valid;
 }
 
@@ -526,11 +507,9 @@ bool scan::ArgParser::parse_threads(const IndexedArg& t_indexed_arg,
     if (m_argv.valid_index(value_index) && is_value(m_argv[value_index]))
     {
         const string threads_str{m_argv[value_index]};
+        uint_t threads{0U};
 
-        const bool threads_str_integral{algo::is_integral(threads_str)};
-        const size_t threads{threads_str_integral ? algo::to_uint(threads_str) : 0_sz};
-
-        if (threads > 0)
+        if (algo::to_uint(threads_str, threads) && threads > 0)
         {
             args.threads = threads;
             t_proc_indexes.emplace_back(value_index);
@@ -566,10 +545,11 @@ bool scan::ArgParser::parse_timeout(const IndexedArg& t_indexed_arg,
     if (m_argv.valid_index(value_index) && is_value(m_argv[value_index]))
     {
         const string ms{m_argv[value_index]};
+        uint_t timeout{0U};
 
-        if (algo::is_integral(ms, true))
+        if (algo::to_uint(ms, timeout))
         {
-            args.timeout = algo::to_uint(ms);
+            args.timeout = timeout;
             t_proc_indexes.emplace_back(value_index);
         }
         else  // Invalid connection timeout
@@ -652,10 +632,11 @@ bool scan::ArgParser::validate(List<string>& t_list)
 std::string scan::ArgParser::error(const net_error_code_t& t_ecode)
 {
     m_valid = false;
-    std::cout << usage() << LF;
-
     const string error_msg{net::error(args.target.name(), t_ecode)};
-    std::cout << LF;
+
+    std::cerr << usage() << LF;
+    util::errorf(error_msg);
+    std::cerr << LF;
 
     return error_msg;
 }

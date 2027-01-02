@@ -81,7 +81,7 @@ standalone executables in the [Zips](src/SvcScan/bin/Zips) directory.
 Download and execute the [svcscan-install.ps1](tools/svcscan-install.ps1) installer script using PowerShell:
 
 ```powershell
-irm -d "https://raw.githubusercontent.com/vandavey/SvcScan/main/tools/svcscan-install.ps1" | powershell -
+irm -d "https://raw.githubusercontent.com/vandavey/SvcScan/main/tools/svcscan-install.ps1" | iex
 ```
 
 > [svcscan-install.ps1](tools/svcscan-install.ps1) only supports *x64*
@@ -111,7 +111,7 @@ directory and removing it from the local environment path.
 Execute the [svcscan-uninstall.ps1](tools/svcscan-uninstall.ps1) uninstaller script using PowerShell:
 
 ```powershell
-gc "${env:ProgramFiles}\SvcScan\svcscan-uninstall.ps1" | powershell -
+& "${env:ProgramFiles}\SvcScan\svcscan-uninstall.ps1"
 ```
 
 > [svcscan-uninstall.ps1](tools/svcscan-uninstall.ps1) only supports
@@ -187,16 +187,16 @@ To compile SvcScan, the following [Boost](https://www.boost.org/) C++ libraries
 and their dependencies must be installed through [vcpkg](https://github.com/Microsoft/vcpkg)
 using triplets `x64-windows-static` and `x86-windows-static`:
 
-* [Boost.Asio](https://www.boost.org/doc/libs/1_86_0/doc/html/boost_asio.html)
+* [Boost.Asio](https://www.boost.org/doc/libs/1_92_0/doc/html/boost_asio.html)
   > Library for networking and other low level I/O functionality.
 
 * [Boost.Beast](https://github.com/boostorg/beast)
   > Library for HTTP, WebSocket, and networking functionality.
 
-* [Boost.Bind](https://www.boost.org/doc/libs/1_86_0/libs/bind/doc/html/bind.html)
+* [Boost.Bind](https://www.boost.org/doc/libs/1_92_0/libs/bind/doc/html/bind.html)
   > Library for generating forwarding call wrappers.
 
-* [Boost.JSON](https://www.boost.org/doc/libs/1_86_0/libs/json/doc/html/index.html)
+* [Boost.JSON](https://www.boost.org/doc/libs/1_92_0/libs/json/doc/html/index.html)
   > Library for JSON parsing, serialization, and DOM.
 
 Once [vcpkg](https://github.com/Microsoft/vcpkg) is installed, the following command

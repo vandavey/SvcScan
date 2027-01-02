@@ -9,6 +9,7 @@
 #ifndef SCAN_CONST_DEFS_H
 #define SCAN_CONST_DEFS_H
 
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include "aliases.h"
@@ -40,13 +41,13 @@ namespace scan
 
     /// @brief  FNV-1a hash function prime value.
     constexpr size_t FNV_PRIME = 0x100000001b3_sz;
-#elif _WIN32 // _WIN64
+#elif defined(_WIN32) // _WIN32
     /// @brief  FNV-1a hash function offset basis value.
     constexpr size_t FNV_OFFSET_BASIS = 0x811c9dc5_sz;
 
     /// @brief  FNV-1a hash function prime value.
     constexpr size_t FNV_PRIME = 0x1000193_sz;
-#endif // _WIN32
+#endif // _WIN64
 
     /// @brief  Default wrapped line size.
     constexpr size_t LN_SIZE_DEFAULT = 95_sz;
@@ -58,7 +59,7 @@ namespace scan
     constexpr size_t NPOS = (std::numeric_limits<size_t>::max)();
 
     /// @brief  String decimal point precision.
-    constexpr streamsize PRECISION = 4_i64;
+    constexpr streamsize PRECISION = 4_df;
 
     /// @brief  Application name.
     constexpr c_string_t APP = "SvcScan";

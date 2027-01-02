@@ -12,6 +12,7 @@
 #include <bit>
 #include <chrono>
 #include <concepts>
+#include <cstddef>
 #include <functional>
 #include <iterator>
 #include <memory>
@@ -23,20 +24,6 @@
 
 namespace scan
 {
-    /**
-    * @brief
-    *     Require that two types are the same.
-    */
-    template<class T, class T2>
-    concept Same = std::same_as<T, T2>;
-
-    /**
-    * @brief
-    *     Require that two types are the same when they are passed by value.
-    */
-    template<class T, class T2>
-    concept SameByValue = Same<remove_cvref_t<T>, remove_cvref_t<T2>>;
-
     /**
     * @brief
     *     Require that the number of types provided in a type
@@ -61,38 +48,17 @@ namespace scan
 
     /**
     * @brief
-    *     Require that a type is a forward range iterator type.
-    */
-    template<class I>
-    concept FwdIter = std::forward_iterator<I>;
-
-    /**
-    * @brief
-    *     Require that a type is a forward range iterator for a specific range type.
-    */
-    template<class I, class R>
-    concept FwdIterFor = FwdIter<I> && SameByValue<I, iterator_t<R>>;
-
-    /**
-    * @brief
-    *     Require that a type is a random access range iterator type.
-    */
-    template<class I>
-    concept Iter = std::random_access_iterator<I>;
-
-    /**
-    * @brief
-    *     Require that a type is a random access range iterator for a specific range type.
-    */
-    template<class I, class R>
-    concept IterFor = Iter<I> && SameByValue<I, iterator_t<R>>;
-
-    /**
-    * @brief
-    *     Require that two types are the same when they are decayed and passed by value.
+    *     Require that two types are the same.
     */
     template<class T, class T2>
-    concept SameDecayed = SameByValue<decay_t<T>, decay_t<T2>>;
+    concept Same = std::same_as<T, T2>;
+
+    /**
+    * @brief
+    *     Require that two types are the same when they are passed by value.
+    */
+    template<class T, class T2>
+    concept SameByValue = Same<remove_cvref_t<T>, remove_cvref_t<T2>>;
 
     /**
     * @brief
@@ -108,6 +74,50 @@ namespace scan
     */
     template<class T, class... ArgsT>
     concept AnySameByValue = AtLeastOne<ArgsT...> && (SameByValue<T, ArgsT> || ...);
+
+    /**
+    * @brief
+    *     Require that a type is a forward range iterator type.
+    */
+    template<class I>
+    concept FwdIter = std::forward_iterator<remove_cvref_t<I>>;
+
+    /**
+    * @brief
+    *     Require that a type is a forward range iterator for a specific range type.
+    */
+    template<class I, class R>
+    concept FwdIterFor = FwdIter<I>
+                      && (SameByValue<I, iterator_t<R>>
+                          || SameByValue<I, const_iterator_t<R>>);
+
+    /**
+    * @brief
+    *     Require that a type is a random access range iterator type.
+    */
+    template<class I>
+    concept Iter = std::random_access_iterator<remove_cvref_t<I>>;
+
+    /**
+    * @brief
+    *     Require that a type is a random access range iterator for a specific range type.
+    */
+    template<class I, class R>
+    concept IterFor = Iter<I> && AnySameByValue<I, iterator_t<R>, const_iterator_t<R>>;
+
+    /**
+    * @brief
+    *     Require that two types are not the same.
+    */
+    template<class T, class T2>
+    concept NotSame = !Same<T, T2>;
+
+    /**
+    * @brief
+    *     Require that two types are the same when they are decayed and passed by value.
+    */
+    template<class T, class T2>
+    concept SameDecayed = SameByValue<decay_t<T>, decay_t<T2>>;
 
     /**
     * @brief
@@ -175,7 +185,7 @@ namespace scan
     *     range iterator for a specific range type.
     */
     template<class I, class R>
-    concept ConstIterFor = Iter<I> && SameByValue<I, const_iterator_t<R>>;
+    concept ConstIterFor = ConstIter<I> && SameByValue<I, const_iterator_t<R>>;
 
     /**
     * @brief
@@ -219,6 +229,7 @@ namespace scan
 
         { ranges::begin(r_range) } noexcept -> FwdIterFor<R>;
         { ranges::end(r_range) } noexcept -> FwdIterFor<R>;
+
         { ranges::cbegin(r_range) } noexcept -> ConstFwdIterFor<R>;
         { ranges::cend(r_range) } noexcept -> ConstFwdIterFor<R>;
 
@@ -235,6 +246,7 @@ namespace scan
     {
         { ranges::begin(r_range) } noexcept -> IterFor<R>;
         { ranges::end(r_range) } noexcept -> IterFor<R>;
+
         { ranges::cbegin(r_range) } noexcept -> ConstIterFor<R>;
         { ranges::cend(r_range) } noexcept -> ConstIterFor<R>;
     };
@@ -267,7 +279,7 @@ namespace scan
     *     Require that a type can be treated as a string.
     */
     template<class T>
-    concept StringLike = AnySameDecayed<T, char*, const char*, string>;
+    concept StringLike = AnySameDecayed<T, char*, const char*, string, string_view>;
 
     /**
     * @brief
@@ -275,7 +287,7 @@ namespace scan
     *     range whose value type can be treated as a string.
     */
     template<class R>
-    concept StringLikeRange = Range<R> && StringLike<range_value_t<R>>;
+    concept StringLikeRange = Range<remove_cvref_t<R>> && StringLike<range_value_t<R>>;
 
     /**
     * @brief
@@ -303,7 +315,9 @@ namespace scan
     *     Require that a type is a memory allocator type.
     */
     template<class AllocT, class T>
-    concept Allocator = requires(AllocT r_alloc,
+    concept Allocator = Same<typename allocator_traits<AllocT>::pointer, T*>
+                     && Same<typename allocator_traits<AllocT>::value_type, T>
+                     && requires(AllocT r_alloc,
                                  T* r_ptr,
                                  allocator_traits<AllocT>::size_type r_n)
     {
@@ -361,6 +375,21 @@ namespace scan
 
     /**
     * @brief
+    *     Require that a type is a borrowed range type.
+    */
+    template<class R>
+    concept BorrowedRange = ranges::borrowed_range<R>;
+
+    /**
+    * @brief
+    *     Require that a type is a basic forward range whose
+    *     value type can be implicitly casted to another type.
+    */
+    template<class R, class T>
+    concept CastableBasicFwdRange = BasicFwdRange<R> && Castable<range_value_t<R>, T>;
+
+    /**
+    * @brief
     *     Require that a type is a constant-qualified type.
     */
     template<class T>
@@ -371,10 +400,7 @@ namespace scan
     *     Require that the first type is constructible from the types which follow it.
     */
     template<class T, class... ArgsT>
-    concept Constructible = AtLeastOne<ArgsT...> && requires(ArgsT&&... t_args)
-    {
-        { T{std::forward<ArgsT>(t_args)...} } -> Same<T>;
-    };
+    concept Constructible = std::constructible_from<T, ArgsT...>;
 
     /**
     * @brief
@@ -423,6 +449,13 @@ namespace scan
 
     /**
     * @brief
+    *     Require that a type is invocable using specific parameter argument types.
+    */
+    template<class F, class... ArgsT>
+    concept Invocable = std::invocable<F, ArgsT...>;
+
+    /**
+    * @brief
     *     Require that a type has a bitwise left-shift operator
     *     overload returning an output stream reference.
     */
@@ -434,11 +467,11 @@ namespace scan
 
     /**
     * @brief
-    *     Require that a type is not string-like and has a bitwise left-shift
-    *     operator overload returning an output stream reference.
+    *     Require that a type is a basic forward range whose value type has a
+    *     bitwise left-shift operator overload returning an output stream reference.
     */
-    template<class T>
-    concept LShiftNonString = LShift<T> && !StringLike<T>;
+    template<class R>
+    concept LShiftBasicFwdRange = BasicFwdRange<R> && LShift<range_value_t<R>>;
 
     /**
     * @brief
@@ -446,7 +479,7 @@ namespace scan
     *     left-shift operator overload returning an output stream reference.
     */
     template<class R>
-    concept LShiftRange = Range<R> && LShift<range_value_t<R>>;
+    concept LShiftRange = LShiftBasicFwdRange<R> && Range<R>;
 
     /**
     * @brief
@@ -457,10 +490,17 @@ namespace scan
 
     /**
     * @brief
+    *     Require that a type is a nullary invocable type.
+    */
+    template<class F>
+    concept Nullary = Invocable<F>;
+
+    /**
+    * @brief
     *     Require that a type is a nullary invocable type that returns void.
     */
     template<class F>
-    concept NullaryVoid = std::invocable<F> && Same<invoke_result_t<F>, void>;
+    concept NullaryVoid = Nullary<F> && Same<invoke_result_t<F>, void>;
 
     /**
     * @brief
@@ -476,7 +516,6 @@ namespace scan
     */
     template<class F, class R>
     concept Projection = Range<R>
-                      && std::invocable<F, range_reference_t<R>>
                       && std::regular_invocable<F, range_reference_t<R>>
                       && std::totally_ordered<std::indirect_result_t<F&, iterator_t<R>>>;
 
@@ -488,7 +527,8 @@ namespace scan
     template<class R>
     concept PushableRange = Range<R> && requires(R& r_range)
     {
-        { std::back_inserter(r_range) } noexcept -> Same<std::back_insert_iterator<R>>;
+        { std::back_inserter(r_range) } -> Same<back_insert_iterator<remove_cvref_t<R>>>;
+        { r_range.push_back(std::declval<range_value_t<R>>()) } -> Same<void>;
     };
 
     /**
@@ -549,7 +589,7 @@ namespace scan
     *     Require that a type is a random access range view type.
     */
     template<class V>
-    concept View = ranges::view<V> && BasicFwdRange<V>;
+    concept View = ranges::view<remove_cvref_t<V>> && BasicFwdRange<remove_cvref_t<V>>;
 
     /**
     * @brief
@@ -558,6 +598,26 @@ namespace scan
     */
     template<class V, class T>
     concept ViewOf = View<remove_cvref_t<V>> && SameByValue<T, range_value_t<V>>;
+
+    /**
+    * @brief
+    *     Require that a type is a basic forward range
+    *     that can be converted to a range view.
+    */
+    template<class R>
+    concept Viewable = requires(R&& r_range)
+    {
+        { std::forward<R>(r_range) | views::all } -> View;
+    };
+
+    /**
+    * @brief
+    *     Require that a type is a basic forward range that can be converted
+    *     to a range view that encapsulates a specific value type.
+    */
+    template<class R, class T>
+    concept ViewableAs = CastableBasicFwdRange<R, T>
+                      || (SameByValue<T, string> && LShiftBasicFwdRange<R>);
 }
 
 #endif // !SCAN_CONCEPTS_H

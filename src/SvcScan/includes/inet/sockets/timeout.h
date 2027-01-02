@@ -65,7 +65,7 @@ namespace scan
             }
         }
 
-        virtual constexpr ~Timeout() = default;
+        constexpr ~Timeout() = default;
 
     public:  /* Operators */
         constexpr Timeout& operator=(const Timeout&) = default;

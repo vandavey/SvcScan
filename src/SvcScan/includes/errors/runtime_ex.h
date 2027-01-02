@@ -32,7 +32,7 @@ namespace scan
         RuntimeEx(RuntimeEx&&) = default;
         RuntimeEx(const string& t_msg, const string& t_caller);
 
-        virtual ~RuntimeEx() = default;
+        ~RuntimeEx() override = default;
 
     public:  /* Operators */
         RuntimeEx& operator=(const RuntimeEx&) = default;

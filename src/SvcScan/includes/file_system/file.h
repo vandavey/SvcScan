@@ -51,7 +51,7 @@ namespace scan
              filesystem_error& t_error,
              Eol t_eol = Eol::lf);
 
-        virtual ~File() = default;
+        ~File() = default;
 
     public:  /* Operators */
         File& operator=(const File&) = delete;

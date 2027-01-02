@@ -11,6 +11,7 @@
 
 #include <array>
 #include <cctype>
+#include <cstddef>
 #include <string>
 #include <vector>
 #include <boost/beast/http/fields.hpp>
@@ -56,7 +57,7 @@ namespace scan
         Message(const Message&) = default;
         Message(Message&&) = default;
 
-        virtual ~Message() = default;
+        ~Message() override = default;
 
     public:  /* Operators */
         Message& operator=(const Message&) = default;
@@ -369,10 +370,8 @@ inline scan::header_map_t scan::Message<T>::make_header_map(const string& t_raw_
         {
             if (algo::contains(raw_header, ":"))
             {
-                const string_array_t kv_pair{algo::split<2>(raw_header, ":")};
-                const string name{normalize_header(algo::trim_right(kv_pair[0]))};
-
-                headers[name] = algo::trim_left(kv_pair[1]);
+                auto [key, value]{algo::split<2>(raw_header, ":")};
+                headers[normalize_header(algo::trim(key))] = algo::trim_left(value);
             }
         }
     }

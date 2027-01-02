@@ -9,6 +9,7 @@
 #ifndef SCAN_NET_CONST_DEFS_H
 #define SCAN_NET_CONST_DEFS_H
 
+#include <cstddef>
 #include "../utils/aliases.h"
 #include "../utils/const_defs.h"
 #include "../utils/literals.h"

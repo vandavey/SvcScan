@@ -9,8 +9,11 @@
 #ifndef SCAN_LIST_H
 #define SCAN_LIST_H
 
+#include <compare>
+#include <cstddef>
 #include <iterator>
 #include <memory>
+#include <type_traits>
 #include <utility>
 #include <vector>
 #include "../concepts/concepts.h"
@@ -29,7 +32,7 @@ namespace scan
     * @brief
     *     Generic container that encapsulates a vector.
     */
-    template<class T, Allocator<T> AllocT = allocator<T>>
+    template<NotSame<bool> T, Allocator<T> AllocT = allocator<T>>
     class List
     {
     public:  /* Type Aliases */
@@ -63,7 +66,7 @@ namespace scan
         *     Initialize the object.
         */
         constexpr explicit List(size_type t_count, const allocator_type& t_alloc = {})
-            : m_vect(t_count, t_alloc)
+            : m_vect{t_count, t_alloc}
         {
         }
 
@@ -74,7 +77,7 @@ namespace scan
         constexpr List(const_iterator t_beg_iter,
                        const_iterator t_end_iter,
                        const allocator_type& t_alloc = {})
-            : m_vect(t_beg_iter, t_end_iter, t_alloc)
+            : m_vect{t_beg_iter, t_end_iter, t_alloc}
         {
         }
 
@@ -85,7 +88,7 @@ namespace scan
         constexpr List(iterator t_beg_iter,
                        iterator t_end_iter,
                        const allocator_type& t_alloc = {})
-            : m_vect(t_beg_iter, t_end_iter, t_alloc)
+            : m_vect{t_beg_iter, t_end_iter, t_alloc}
         {
         }
 
@@ -95,7 +98,7 @@ namespace scan
         */
         constexpr List(initializer_list<value_type> t_init_list,
                        const allocator_type& t_alloc = {})
-            : m_vect(t_init_list, t_alloc)
+            : m_vect{t_init_list, t_alloc}
         {
         }
 
@@ -104,24 +107,24 @@ namespace scan
         *     Initialize the object.
         */
         template<RangeOf<T> R>
-        constexpr List(R&& t_range, const allocator_type& t_alloc = {}) : m_vect(t_alloc)
+        constexpr List(R&& t_range, const allocator_type& t_alloc = {}) : m_vect{t_alloc}
         {
             push_back(std::forward<R>(t_range));
         }
 
-        virtual constexpr ~List() = default;
+        constexpr ~List() = default;
 
     public:  /* Operators */
         constexpr List& operator=(const List&) = default;
         constexpr List& operator=(List&&) = default;
 
-        constexpr strong_ordering operator<=>(const List&) const = default;
+        constexpr auto operator<=>(const List&) const = default;
 
         /**
         * @brief
         *     Cast operator overload.
         */
-        constexpr operator vector_t() const noexcept
+        constexpr explicit operator vector_t() const
         {
             return m_vect;
         }
@@ -184,9 +187,7 @@ namespace scan
             {
                 throw ArgEx{INVALID_VECTOR_INDEX_MSG, "t_index"};
             }
-
             m_vect.erase(m_vect.begin() + t_index);
-            shrink_to_fit();
         }
 
         /**
@@ -288,7 +289,7 @@ namespace scan
         */
         constexpr const_iterator cend() const noexcept
         {
-            return const_iterator{begin() + size()};
+            return cbegin() + size();
         }
 
         /**
@@ -315,7 +316,7 @@ namespace scan
         */
         constexpr iterator end() noexcept
         {
-            return iterator{begin() + size()};
+            return begin() + size();
         }
 
         /**
@@ -361,7 +362,8 @@ namespace scan
         * @brief
         *     Append the given values to the underlying vector.
         */
-        template<Constructible<T>... ArgsT>
+        template<class... ArgsT>
+            requires Constructible<value_type, ArgsT...>
         constexpr reference emplace_back(ArgsT&&... t_args)
         {
             return m_vect.emplace_back(std::forward<ArgsT>(t_args)...);
@@ -402,7 +404,7 @@ namespace scan
         * @brief
         *     Make a copy of the current list object.
         */
-        constexpr List copy() const noexcept
+        constexpr List copy() const
         {
             return *this;
         }
@@ -414,21 +416,10 @@ namespace scan
         */
         constexpr List slice(iterator t_beg_iter, iterator t_end_iter) const
         {
-            if (!valid_iterator(t_beg_iter))
-            {
-                throw ArgEx{INVALID_ITER_MSG, "t_beg_iter"};
-            }
-
-            if (!valid_iterator(t_end_iter))
-            {
-                throw ArgEx{INVALID_ITER_MSG, "t_end_iter"};
-            }
-
             if (t_beg_iter > t_end_iter)
             {
                 throw ArgEx{INVALID_ITER_COMBO_MSG, "t_beg_iter", "t_end_iter"};
             }
-
             return List{t_beg_iter, t_end_iter};
         }
 
@@ -439,21 +430,10 @@ namespace scan
         */
         constexpr List slice(const_iterator t_beg_iter, const_iterator t_end_iter) const
         {
-            if (!valid_iterator(t_beg_iter))
-            {
-                throw ArgEx{INVALID_ITER_MSG, "t_beg_iter"};
-            }
-
-            if (!valid_iterator(t_end_iter))
-            {
-                throw ArgEx{INVALID_ITER_MSG, "t_end_iter"};
-            }
-
             if (t_beg_iter > t_end_iter)
             {
                 throw ArgEx{INVALID_ITER_COMBO_MSG, "t_beg_iter", "t_end_iter"};
             }
-
             return List{t_beg_iter, t_end_iter};
         }
 
@@ -464,40 +444,56 @@ namespace scan
         */
         constexpr List slice(size_type t_beg_index, size_type t_end_index = NPOS) const
         {
-            bool index_invalid{algo::is_npos(t_end_index)};
-            const_iterator end_iter{index_invalid ? cend() : cbegin() + t_end_index};
+            List list;
 
-            return slice(const_iterator{cbegin() + t_beg_index}, end_iter);
+            if (!empty())
+            {
+                const size_type beg_offset{(algo::min)(t_beg_index, size())};
+
+                const size_type end_offset{algo::is_npos(t_end_index)
+                                           ? size()
+                                           : (algo::min)(t_end_index, size())};
+
+                list = slice(cbegin() + beg_offset, cbegin() + end_offset);
+            }
+            return list;
         }
 
     private:  /* Methods */
-        /**
-        * @brief
-        *     Determine whether the given iterator is a
-        *     valid iterator of the underlying vector.
-        */
-        constexpr bool valid_iterator(iterator t_iter) const
-        {
-            return t_iter >= begin() && t_iter <= end();
-        }
-
-        /**
-        * @brief
-        *     Determine whether the given iterator is a
-        *     valid iterator of the underlying vector.
-        */
-        constexpr bool valid_iterator(const_iterator t_iter) const
-        {
-            return t_iter >= cbegin() && t_iter <= cend();
-        }
-
         /**
         * @brief
         *     Resolve the given index to adjust for negative range indexing.
         */
         constexpr size_type resolve_index(Integral auto t_index) const noexcept
         {
-            return size_type{t_index < 0 ? size() - algo::abs(t_index) : t_index};
+            using param_t = decltype(t_index);
+            using int_t = conditional_t<std::is_signed_v<param_t>, intmax_t, uintmax_t>;
+
+            const int_t value{static_cast<int_t>(t_index)};
+            size_type index{size()};
+
+            if constexpr (std::is_signed_v<param_t>)
+            {
+                if (value < 0)
+                {
+                    const uintmax_t magnitude{static_cast<uintmax_t>(-(value + 1)) + 1};
+
+                    if (std::cmp_less_equal(magnitude, size()))
+                    {
+                        index -= static_cast<size_type>(magnitude);
+                    }
+                }
+                else if (std::in_range<size_type>(value))
+                {
+                    index = static_cast<size_type>(value);
+                }
+            }
+            else if (std::in_range<size_type>(value))
+            {
+                index = static_cast<size_type>(value);
+            }
+
+            return index;
         }
     };
 }

@@ -9,9 +9,7 @@
 #ifndef SCAN_ITERATOR_H
 #define SCAN_ITERATOR_H
 
-#include <bit>
-#include <cstdint>
-#include "../concepts/concepts.h"
+#include <compare>
 #include "../utils/aliases.h"
 #include "iterator_traits.h"
 
@@ -25,13 +23,13 @@ namespace scan
     class Iterator
     {
     public:  /* Type Aliases */
-        using value_type      = IteratorTraits<T>::value_type;
-        using pointer         = IteratorTraits<T>::pointer;
-        using reference       = IteratorTraits<T>::reference;
-        using difference_type = IteratorTraits<T>::difference_type;
+        using value_type      = typename IteratorTraits<T>::value_type;
+        using pointer         = typename IteratorTraits<T>::pointer;
+        using reference       = typename IteratorTraits<T>::reference;
+        using difference_type = typename IteratorTraits<T>::difference_type;
 
-        using iterator_category = IteratorTraits<T>::iterator_category;
-        using iterator_concept  = IteratorTraits<T>::iterator_concept;
+        using iterator_category = typename IteratorTraits<T>::iterator_category;
+        using iterator_concept  = typename IteratorTraits<T>::iterator_concept;
 
     private:  /* Fields */
         pointer m_ptr;  // Range value pointer
@@ -41,7 +39,7 @@ namespace scan
         * @brief
         *     Initialize the object.
         */
-        constexpr Iterator() noexcept : m_ptr{nullptr}
+        constexpr Iterator() noexcept : Iterator{nullptr}
         {
         }
 
@@ -56,7 +54,7 @@ namespace scan
         {
         }
 
-        virtual constexpr ~Iterator() = default;
+        constexpr ~Iterator() = default;
 
     public:  /* Operators */
         constexpr Iterator& operator=(const Iterator&) = default;
@@ -66,9 +64,9 @@ namespace scan
         * @brief
         *     Addition assignment operator overload.
         */
-        constexpr Iterator& operator+=(Integral auto t_offset) noexcept
+        constexpr Iterator& operator+=(difference_type t_offset) noexcept
         {
-            m_ptr += static_cast<difference_type>(t_offset);
+            m_ptr += t_offset;
             return *this;
         }
 
@@ -76,31 +74,13 @@ namespace scan
         * @brief
         *     Subtraction assignment operator overload.
         */
-        constexpr Iterator& operator-=(Integral auto t_offset) noexcept
+        constexpr Iterator& operator-=(difference_type t_offset) noexcept
         {
-            m_ptr -= static_cast<difference_type>(t_offset);
+            m_ptr -= t_offset;
             return *this;
         }
 
         constexpr strong_ordering operator<=>(const Iterator&) const = default;
-
-        /**
-        * @brief
-        *     Cast operator overload.
-        */
-        constexpr explicit operator uintptr_t() const noexcept
-        {
-            return std::bit_cast<uintptr_t>(m_ptr);
-        }
-
-        /**
-        * @brief
-        *     Cast operator overload.
-        */
-        constexpr explicit operator intptr_t() const noexcept
-        {
-            return std::bit_cast<intptr_t>(m_ptr);
-        }
 
         /**
         * @brief
@@ -124,41 +104,32 @@ namespace scan
         * @brief
         *     Subscript operator overload.
         */
-        constexpr reference operator[](Integral auto t_index) const noexcept
+        constexpr reference operator[](difference_type t_index) const noexcept
         {
-            return m_ptr[static_cast<difference_type>(t_index)];
+            return m_ptr[t_index];
         }
 
         /**
         * @brief
         *     Addition operator overload.
         */
-        constexpr Iterator operator+(Integral auto t_offset) const noexcept
+        constexpr Iterator operator+(difference_type t_offset) const noexcept
         {
-            return Iterator{m_ptr + static_cast<difference_type>(t_offset)};
-        }
-
-        /**
-        * @brief
-        *     Addition operator overload.
-        */
-        constexpr Iterator operator+(Iterator t_iter) const noexcept
-        {
-            return Iterator{m_ptr + t_iter.m_ptr};
+            return Iterator{m_ptr + t_offset};
         }
 
         /**
         * @brief
         *     Subtraction operator overload.
         */
-        constexpr Iterator operator-(Integral auto t_offset) const noexcept
+        constexpr Iterator operator-(difference_type t_offset) const noexcept
         {
-            return Iterator{m_ptr - static_cast<difference_type>(t_offset)};
+            return Iterator{m_ptr - t_offset};
         }
 
         /**
         * @brief
-        *     Subtraction operator overload.
+        *     Distance operator overload.
         */
         constexpr difference_type operator-(Iterator t_iter) const noexcept
         {
@@ -171,7 +142,7 @@ namespace scan
         */
         constexpr Iterator& operator++() noexcept
         {
-            m_ptr++;
+            ++m_ptr;
             return *this;
         }
 
@@ -181,7 +152,7 @@ namespace scan
         */
         constexpr Iterator operator++(int) noexcept
         {
-            const Iterator copy{*this};
+            Iterator copy{*this};
             ++*this;
             return copy;
         }
@@ -192,7 +163,7 @@ namespace scan
         */
         constexpr Iterator& operator--() noexcept
         {
-            m_ptr--;
+            --m_ptr;
             return *this;
         }
 
@@ -202,7 +173,7 @@ namespace scan
         */
         constexpr Iterator operator--(int) noexcept
         {
-            const Iterator copy{*this};
+            Iterator copy{*this};
             --*this;
             return copy;
         }
@@ -211,11 +182,20 @@ namespace scan
         * @brief
         *     Addition operator overload.
         */
-        friend constexpr Iterator operator+(Integral auto t_offset,
-                                            const Iterator& t_iter)
+        friend constexpr Iterator operator+(difference_type t_offset, Iterator t_iter)
             noexcept
         {
             return t_iter + t_offset;
+        }
+
+    public:  /* Methods */
+        /**
+        * @brief
+        *     Get the underlying pointer.
+        */
+        constexpr pointer ptr() const noexcept
+        {
+            return m_ptr;
         }
     };
 }

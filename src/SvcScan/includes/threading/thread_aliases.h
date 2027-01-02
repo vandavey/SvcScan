@@ -26,7 +26,7 @@ namespace scan
     using atomic_ptr_t = std::atomic<shared_ptr<T>>;
 
     template<class... ArgsT>
-    using scoped_lock = std::scoped_lock<ArgsT...>;
+    using lock_t = std::scoped_lock<ArgsT...>;
 }
 
 #endif // !SCAN_THREAD_ALIASES_H

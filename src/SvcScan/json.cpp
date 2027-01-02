@@ -6,6 +6,7 @@
 */
 #include <ios>
 #include <sstream>
+#include <utility>
 #include <boost/json/serialize.hpp>
 #include "includes/console/args.h"
 #include "includes/errors/arg_ex.h"
@@ -201,7 +202,7 @@ std::string scan::json::prettify(const value_t& t_value, const string& t_indent)
             stream << "null";
             break;
         case kind_t::bool_:
-            stream << std::boolalpha << t_value.get_bool() << std::boolalpha;
+            stream << std::boolalpha << t_value.get_bool() << std::noboolalpha;
             break;
         case kind_t::int64:
             stream << t_value.get_int64();

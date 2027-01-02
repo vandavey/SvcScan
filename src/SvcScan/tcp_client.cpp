@@ -36,15 +36,6 @@
 * @brief
 *     Initialize the object.
 */
-scan::TcpClient::TcpClient(TcpClient&& t_client) noexcept : m_io_ctx{t_client.m_io_ctx}
-{
-    *this = std::move(t_client);
-}
-
-/**
-* @brief
-*     Initialize the object.
-*/
 scan::TcpClient::TcpClient(io_context_t& t_io_ctx,
                            shared_ptr<Args> t_argsp,
                            shared_ptr<TextRc> t_rcp)
@@ -65,7 +56,7 @@ scan::TcpClient::TcpClient(io_context_t& t_io_ctx,
 */
 scan::TcpClient::~TcpClient()
 {
-    if (is_open())
+    if (m_streamp != nullptr && is_open())
     {
         net_error_code_t ecode;
         socket().close(ecode);
@@ -74,32 +65,11 @@ scan::TcpClient::~TcpClient()
 
 /**
 * @brief
-*     Move assignment operator overload.
-*/
-scan::TcpClient& scan::TcpClient::operator=(TcpClient&& t_client) noexcept
-{
-    if (this != &t_client)
-    {
-        m_args_ap = std::move(t_client.m_args_ap.load());
-        m_connected = t_client.m_connected;
-        m_ecode = std::move(t_client.m_ecode);
-        m_rc_ap = std::move(t_client.m_rc_ap.load());
-        m_remote_ep = std::move(t_client.m_remote_ep);
-        m_streamp = std::move(t_client.m_streamp);
-        m_svc_info = std::move(t_client.m_svc_info);
-        m_timeout = std::move(t_client.m_timeout);
-        m_verbose = t_client.m_verbose;
-    }
-    return *this;
-}
-
-/**
-* @brief
 *     Close the underlying TCP socket.
 */
 void scan::TcpClient::close()
 {
-    if (is_open())
+    if (m_streamp != nullptr && is_open())
     {
         net_error_code_t ecode;
         socket().close(ecode);
@@ -263,7 +233,10 @@ scan::Response<> scan::TcpClient::request(const Request<>& t_request)
                 }
                 while (bytes_read > 0 && net::no_error(m_ecode));
 
-                response.parse(parser.get());
+                if (parser.is_done())
+                {
+                    response.parse(parser.get());
+                }
             }
         }
     }

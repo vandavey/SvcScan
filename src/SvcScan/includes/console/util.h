@@ -10,6 +10,7 @@
 #define SCAN_UTIL_H
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <iostream>
 #include <mutex>
@@ -304,7 +305,7 @@ inline void scan::util::errorf(const string& t_msg, ArgsT&&... t_args)
 */
 inline void scan::util::except(const DerivedFrom<Exception> auto& t_ex)
 {
-    scoped_lock lock{cerr_mtx};
+    lock_t lock{cerr_mtx};
     std::cerr << algo::concat(LF, colorize(t_ex, Color::red), LF);
 }
 
@@ -345,12 +346,12 @@ inline void scan::util::printf(Severity t_sev, const string& t_msg, ArgsT&&... t
     // Print to standard output
     if (algo::any_eq(t_sev, Severity::info, Severity::success))
     {
-        scoped_lock lock{cout_mtx};
+        lock_t lock{cout_mtx};
         std::cout << std::move(msg);
     }
     else  // Print to standard error
     {
-        scoped_lock lock{cerr_mtx};
+        lock_t lock{cerr_mtx};
         std::cerr << std::move(msg);
     }
 }

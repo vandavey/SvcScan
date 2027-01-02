@@ -9,6 +9,7 @@
 #ifndef SCAN_C_STRING_H
 #define SCAN_C_STRING_H
 
+#include <cstddef>
 #include <string>
 #include "aliases.h"
 #include "const_defs.h"
@@ -23,10 +24,12 @@ namespace scan
     template<size_t N>
     consteval size_t buffer_length() noexcept
     {
-        size_t length{1_sz};
+        size_t length{2_sz};
 
         if constexpr (N > 0)
         {
+            length = 1_sz;
+
             for (size_t i{N}; i != 0; i /= 10_sz)
             {
                 ++length;
@@ -77,7 +80,7 @@ namespace scan
         constexpr CString(const CString&) = default;
         constexpr CString(CString&&) = default;
 
-        virtual constexpr ~CString() = default;
+        constexpr ~CString() = default;
 
     public:  /* Operators */
         constexpr CString& operator=(const CString&) = default;

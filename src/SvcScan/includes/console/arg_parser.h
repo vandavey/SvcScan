@@ -9,7 +9,7 @@
 #ifndef SCAN_ARG_PARSER_H
 #define SCAN_ARG_PARSER_H
 
-#include <cstdint>
+#include <cstddef>
 #include <iostream>
 #include <string>
 #include "../concepts/concepts.h"
@@ -21,7 +21,10 @@
 #include "../ranges/list.h"
 #include "../utils/aliases.h"
 #include "../utils/const_defs.h"
+#include "../utils/literals.h"
+#include "arg_type.h"
 #include "args.h"
+#include "console_const_defs.h"
 #include "indexed_arg.h"
 #include "util.h"
 
@@ -33,24 +36,6 @@ namespace scan
     */
     class ArgParser final
     {
-    private:  /* Types & Type Aliases */
-        enum class ArgType : uint8_t;
-
-    private:  /* Constants */
-        static constexpr c_string_t EXE = "svcscan.exe";  // Executable name
-
-        // Named argument flag alias regular expression pattern
-        static constexpr c_string_t ALIAS_RGX = R"(^-[?\w]+$)";
-
-        // Named argument flag regular expression pattern
-        static constexpr c_string_t FLAG_RGX = R"(^--\w+(-*\w*)*$)";
-
-        // Positional argument regular expression pattern
-        static constexpr c_string_t POS_RGX = R"(^(?!-)[!-~\s]+$)";
-
-        // Range notation regular expression pattern
-        static constexpr c_string_t RANGE_RGX = R"(^\w+-\w+$)";
-
     public:  /* Fields */
         Args args;  // Command-line arguments
 
@@ -72,7 +57,7 @@ namespace scan
         ArgParser(const ArgParser&) = default;
         ArgParser(ArgParser&&) = default;
 
-        virtual ~ArgParser() = default;
+        ~ArgParser() = default;
 
     public:  /* Operators */
         ArgParser& operator=(const ArgParser&) = default;
@@ -200,9 +185,9 @@ inline bool scan::ArgParser::errorf(const string& t_msg,
                                     const LShift auto& t_arg,
                                     bool t_valid)
 {
-    std::cout << usage() << LF;
+    std::cerr << usage() << LF;
     util::errorf(t_msg, t_arg);
-    std::cout << LF;
+    std::cerr << LF;
 
     return m_valid = t_valid;
 }

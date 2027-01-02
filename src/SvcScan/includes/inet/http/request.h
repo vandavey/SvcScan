@@ -52,7 +52,7 @@ namespace scan
                 const string& t_uri = URI_ROOT,
                 const string& t_body = {});
 
-        virtual ~Request() = default;
+        ~Request() override = default;
 
     public:  /* Operators */
         Request& operator=(const Request&) = default;

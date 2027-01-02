@@ -9,6 +9,7 @@
 #ifndef SCAN_THREAD_POOL_H
 #define SCAN_THREAD_POOL_H
 
+#include <cstddef>
 #include <utility>
 #include <boost/asio/post.hpp>
 #include <boost/asio/thread_pool.hpp>
@@ -37,11 +38,11 @@ namespace scan
         ThreadPool(ThreadPool&&) = delete;
         ThreadPool(size_t t_threads);
 
-        virtual ~ThreadPool() = default;
+        ~ThreadPool() = default;
 
     public:  /* Operators */
-        ThreadPool& operator=(const ThreadPool&) = default;
-        ThreadPool& operator=(ThreadPool&&) = default;
+        ThreadPool& operator=(const ThreadPool&) = delete;
+        ThreadPool& operator=(ThreadPool&&) = delete;
 
     public:  /* Methods */
         template<Task F>
@@ -59,7 +60,7 @@ namespace scan
         */
         static constexpr size_t thread_count(size_t t_threads = 0_sz) noexcept
         {
-            size_t threads{(algo::min)(m_cpu_threads, 16_sz)};
+            size_t threads{(algo::max)(1_sz, (algo::min)(m_cpu_threads, 16_sz))};
 
             if (t_threads > 0 && t_threads <= 32)
             {

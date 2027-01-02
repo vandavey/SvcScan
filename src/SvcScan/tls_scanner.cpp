@@ -17,16 +17,6 @@
 * @brief
 *     Initialize the object.
 */
-scan::TlsScanner::TlsScanner(TlsScanner&& t_scanner) noexcept
-    : TcpScanner{t_scanner.m_io_ctx, t_scanner.m_args_ap.load()}
-{
-    *this = std::move(t_scanner);
-}
-
-/**
-* @brief
-*     Initialize the object.
-*/
 scan::TlsScanner::TlsScanner(io_context_t& t_io_ctx, shared_ptr<Args> t_argsp)
     : TcpScanner{t_io_ctx, t_argsp}
 {
@@ -69,7 +59,7 @@ void scan::TlsScanner::post_port_scan(port_t t_port)
             // Try to establish SSL/TLS connection
             if (!success)
             {
-                tls_clientp->svcinfo() = clientp->svcinfo();
+                tls_clientp->svcinfo() = std::move(clientp->svcinfo());
 
                 clientp->disconnect();
                 tls_clientp->connect(t_port);
@@ -81,18 +71,18 @@ void scan::TlsScanner::post_port_scan(port_t t_port)
                     tls_clientp->disconnect();
                 }
 
-                add_service(tls_clientp->svcinfo());
+                add_service(std::move(tls_clientp->svcinfo()));
                 tls_clientp->close();
             }
             else  // No SSL/TLS connection necessary
             {
-                add_service(clientp->svcinfo());
+                add_service(std::move(clientp->svcinfo()));
                 clientp->disconnect();
             }
         }
         else  // Failed to establish connection
         {
-            add_service(clientp->svcinfo());
+            add_service(std::move(clientp->svcinfo()));
         }
 
         set_status(t_port, TaskStatus::complete);

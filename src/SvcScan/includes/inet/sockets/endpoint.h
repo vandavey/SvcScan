@@ -56,7 +56,7 @@ namespace scan
 
         Endpoint(const endpoint_t& t_tcp_ep);
 
-        virtual ~Endpoint() = default;
+        ~Endpoint() override = default;
 
     public:  /* Operators */
         Endpoint& operator=(const Endpoint&) = default;

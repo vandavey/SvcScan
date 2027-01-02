@@ -9,6 +9,7 @@
 #ifndef SCAN_EXCEPTION_H
 #define SCAN_EXCEPTION_H
 
+#include <cstddef>
 #include <string>
 #include <vector>
 #include "../concepts/concepts.h"
@@ -42,7 +43,7 @@ namespace scan
             m_msg = t_msg;
         }
 
-        virtual ~Exception() = default;
+        ~Exception() override = default;
 
     public:  /* Operators */
         Exception& operator=(const Exception&) = default;
@@ -69,25 +70,25 @@ namespace scan
         */
         constexpr string details(const StringMap auto& t_map) const
         {
-            const map<string, string> details_map
+            const map<string, string> info_map
             {
                 {EXCEPTION_KEY, name()},
                 {INFORMATION_KEY, m_msg}
             };
 
-            const size_t max_key_size{algo::max_key_size(t_map, details_map)};
+            const size_t key_size{algo::max_key_size(t_map, info_map)};
             vector<string> lines{algo::fstr("----[ % ]----", ERROR_MSG_HEADER)};
 
             // Include common (base) error details
-            for (const StringPair auto& pair : algo::pad_keys(details_map, max_key_size))
+            for (const auto& [key, value] : algo::pad_keys(info_map, key_size))
             {
-                lines.emplace_back(algo::fstr(" % : %", pair.first, pair.second));
+                lines.emplace_back(algo::fstr(" % : %", key, value));
             }
 
             // Include custom (derived) error details
-            for (const StringPair auto& pair : algo::pad_keys(t_map, max_key_size))
+            for (const auto& [key, value] : algo::pad_keys(t_map, key_size))
             {
-                lines.emplace_back(algo::fstr(" % : %", pair.first, pair.second));
+                lines.emplace_back(algo::fstr(" % : %", key, value));
             }
             lines.emplace_back(algo::underline(lines[0].size()));
 

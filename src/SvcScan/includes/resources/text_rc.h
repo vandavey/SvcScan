@@ -13,6 +13,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif // !WIN32_LEAN_AND_MEAN
 
+#include <cstddef>
 #include <minwindef.h>
 #include "../concepts/concepts.h"
 #include "../errors/error_const_defs.h"
@@ -53,7 +54,7 @@ namespace scan
         TextRc(TextRc&&) = default;
         TextRc(int t_symbol);
 
-        virtual ~TextRc() = default;
+        ~TextRc() = default;
 
     public:  /* Operators */
         TextRc& operator=(const TextRc&) = delete;

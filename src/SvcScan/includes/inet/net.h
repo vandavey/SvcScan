@@ -105,10 +105,11 @@ namespace scan::net
     */
     constexpr bool valid_port(const IntegralRange auto& t_ports, bool t_ign_zero = false)
     {
-        return ranges::all_of(t_ports, [t_ign_zero](Integral auto l_port) -> bool
+        auto predicate = [t_ign_zero](Integral auto l_port) constexpr -> bool
         {
             return valid_port(l_port, t_ign_zero);
-        });
+        };
+        return ranges::all_of(t_ports, std::move(predicate));
     }
 
     /**

@@ -9,6 +9,7 @@
 #ifndef SCAN_ARGS_H
 #define SCAN_ARGS_H
 
+#include <cstddef>
 #include <string>
 #include "../inet/net_aliases.h"
 #include "../inet/net_const_defs.h"
@@ -61,7 +62,7 @@ namespace scan
         constexpr Args(const Args&) = default;
         constexpr Args(Args&&) = default;
 
-        virtual constexpr ~Args() = default;
+        constexpr ~Args() = default;
 
     public:  /* Operators */
         constexpr Args& operator=(const Args&) = default;

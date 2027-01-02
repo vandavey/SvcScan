@@ -12,6 +12,7 @@
 #include <array>
 #include <chrono>
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <ios>
@@ -21,8 +22,10 @@
 #include <memory>
 #include <ostream>
 #include <ranges>
+#include <regex>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <type_traits>
 #include <utility>
@@ -36,8 +39,11 @@ namespace scan
     namespace ranges = std::ranges;
     namespace views  = ranges::views;
 
-    using uint_t  = unsigned int;
-    using ulong_t = unsigned long;
+    using intmax_t  = std::intmax_t;
+    using uchar_t   = unsigned char;
+    using uint_t    = unsigned int;
+    using uintmax_t = std::uintmax_t;
+    using ulong_t   = unsigned long;
 
     using hours        = chrono::hours;
     using microseconds = chrono::microseconds;
@@ -57,9 +63,11 @@ namespace scan
     using io_context_t    = asio::io_context;
     using istream         = std::istream;
     using ostream         = std::ostream;
+    using regex           = std::regex;
     using sstream         = std::stringstream;
     using streamsize      = std::streamsize;
     using string          = std::string;
+    using string_view     = std::string_view;
     using strong_ordering = std::strong_ordering;
 
     template<class T>
@@ -71,11 +79,17 @@ namespace scan
     template<class T, size_t N>
     using array = std::array<T, N>;
 
+    template<class R>
+    using back_insert_iterator = std::back_insert_iterator<R>;
+
     template<size_t N>
     using byte_array_t = array<uint8_t, N>;
 
     template<class... ArgsT>
     using common_type_t = std::common_type_t<ArgsT...>;
+
+    template<bool B, class T, class F>
+    using conditional_t = std::conditional_t<B, T, F>;
 
     template<class R>
     using const_iterator_t = decltype(ranges::cbegin(std::declval<R&>()));
@@ -89,8 +103,8 @@ namespace scan
     template<class T>
     using initializer_list = std::initializer_list<T>;
 
-    template<class T>
-    using invoke_result_t = std::invoke_result_t<T>;
+    template<class T, class... ArgsT>
+    using invoke_result_t = std::invoke_result_t<T, ArgsT...>;
 
     template<class I>
     using iter_reference_t = std::iter_reference_t<I>;

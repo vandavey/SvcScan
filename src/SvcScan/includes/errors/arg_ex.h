@@ -40,7 +40,7 @@ namespace scan
             requires AtLeastOne<ArgsT...>
         ArgEx(const string& t_msg, ArgsT&&... t_args);
 
-        virtual ~ArgEx() = default;
+        ~ArgEx() override = default;
 
     public:  /* Operators */
         ArgEx& operator=(const ArgEx&) = default;

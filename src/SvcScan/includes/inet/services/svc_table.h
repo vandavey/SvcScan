@@ -9,6 +9,7 @@
 #ifndef SCAN_SVC_TABLE_H
 #define SCAN_SVC_TABLE_H
 
+#include <cstddef>
 #include <string>
 #include "../../concepts/concepts.h"
 #include "../../console/args.h"
@@ -45,7 +46,7 @@ namespace scan
         template<RangeOf<scan::SvcInfo> R>
         SvcTable(const string& t_addr, shared_ptr<Args> t_argsp, R&& t_range);
 
-        virtual ~SvcTable() = default;
+        ~SvcTable() = default;
 
     public:  /* Operators */
         SvcTable& operator=(const SvcTable&) = delete;

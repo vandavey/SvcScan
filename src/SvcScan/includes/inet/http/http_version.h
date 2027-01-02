@@ -54,7 +54,7 @@ namespace scan
 
         HttpVersion(const string& t_httpv_str);
 
-        virtual ~HttpVersion() = default;
+        ~HttpVersion() override = default;
 
     public:  /* Operators */
         HttpVersion& operator=(const HttpVersion&) = default;

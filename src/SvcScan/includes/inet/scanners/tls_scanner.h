@@ -10,6 +10,7 @@
 #define SCAN_TLS_SCANNER_H
 
 #include <array>
+#include <cstddef>
 #include <string>
 #include "../../concepts/concepts.h"
 #include "../../concepts/socket_concepts.h"
@@ -41,14 +42,14 @@ namespace scan
     public:  /* Constructors & Destructor */
         TlsScanner() = delete;
         TlsScanner(const TlsScanner&) = delete;
-        TlsScanner(TlsScanner&& t_scanner) noexcept;
+        TlsScanner(TlsScanner&&) = delete;
         TlsScanner(io_context_t& t_io_ctx, shared_ptr<Args> t_argsp);
 
-        virtual ~TlsScanner() = default;
+        ~TlsScanner() override = default;
 
     public:  /* Operators */
         TlsScanner& operator=(const TlsScanner&) = delete;
-        TlsScanner& operator=(TlsScanner&&) = default;
+        TlsScanner& operator=(TlsScanner&&) = delete;
 
     private:  /* Methods */
         void post_port_scan(port_t t_port) override;
@@ -96,7 +97,7 @@ inline bool scan::TlsScanner::process_data(ClientPtr auto& t_clientp)
             probe_http(t_clientp);
             success = !svc_info.summary.empty();
 
-            if (success && SmartPtrOf<decltype(t_clientp), TlsClient>)
+            if (success && SmartPtrOf<remove_cvref_t<decltype(t_clientp)>, TlsClient>)
             {
                 svc_info.service = algo::replace(svc_info.service, "http", "https");
             }
